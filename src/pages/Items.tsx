@@ -41,7 +41,9 @@ export default function Items() {
     return db.items
       .filter((i) => {
         if (status === 'open' && !OPEN_STATUSES.includes(i.status)) return false
-        if (status !== 'open' && status !== 'all' && i.status !== status) return false
+        if (status === 'approval') {
+          if (i.approval !== 'pending') return false
+        } else if (status !== 'open' && status !== 'all' && i.status !== status) return false
         if (supplier && i.supplierId !== supplier) return false
         if (kind && i.kind !== kind) return false
         if (late && !isLate(i)) return false
@@ -74,11 +76,9 @@ export default function Items() {
         title={admin ? 'Rug tracker' : 'My items'}
         subtitle="Every rug and sample ordered by Koreman, with its current status"
         actions={
-          admin && (
-            <Link className="btn primary" to="/orders/new">
-              + New order
-            </Link>
-          )
+          <Link className="btn primary" to="/orders/new">
+            {admin ? '+ New order' : '+ New order / design proposal'}
+          </Link>
         }
       />
       <Card>
@@ -87,6 +87,7 @@ export default function Items() {
           <select value={status} onChange={(e) => set('status', e.target.value === 'open' ? '' : e.target.value)}>
             <option value="open">All open (not shipped)</option>
             <option value="all">Everything</option>
+            <option value="approval">Awaiting Koreman approval</option>
             {ITEM_STATUSES.map((s) => (
               <option key={s} value={s}>
                 {STATUS_LABEL[s as ItemStatus]}

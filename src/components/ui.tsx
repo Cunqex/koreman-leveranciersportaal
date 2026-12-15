@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
-import type { ItemStatus, ShipmentStatus } from '../types'
+import type { Item, ItemStatus, ShipmentStatus } from '../types'
 import { INVOICE_STATE_LABEL, SHIPMENT_STATUS_LABEL, STATUS_HINT, STATUS_LABEL, type InvoiceState } from '../lib/format'
 
 export function StatusBadge({ status }: { status: ItemStatus }) {
@@ -8,6 +8,18 @@ export function StatusBadge({ status }: { status: ItemStatus }) {
       {STATUS_LABEL[status]}
     </span>
   )
+}
+
+/** Status badge that shows the approval state first for supplier-created items. */
+export function ItemStatusBadge({ item }: { item: Item }) {
+  if (item.approval === 'pending')
+    return (
+      <span className="badge st-new" title="Created by the supplier, Koreman still has to approve it">
+        Awaiting Koreman approval
+      </span>
+    )
+  if (item.approval === 'rejected') return <span className="badge st-cancelled" style={{ textDecoration: 'none' }}>Rejected</span>
+  return <StatusBadge status={item.status} />
 }
 
 export function ShipmentBadge({ status }: { status: ShipmentStatus }) {

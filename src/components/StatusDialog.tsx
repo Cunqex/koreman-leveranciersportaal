@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import type { ItemStatus } from '../types'
 import { api, useData } from '../data/store'
 import { ADMIN_SETTABLE, STATUS_HINT, STATUS_LABEL, SUPPLIER_SETTABLE, today } from '../lib/format'
@@ -23,6 +23,7 @@ export function StatusDialog({
   const [expected, setExpected] = useState(first?.expectedReadyDate ?? '')
   const [note, setNote] = useState('')
   const [files, setFiles] = useState<File[]>([])
+  const fileRef = useRef<HTMLInputElement>(null)
   const { busy, run } = useAction()
 
   async function submit(e: FormEvent) {
@@ -67,7 +68,13 @@ export function StatusDialog({
           <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
         <Field label="Photos (optional)" hint={ids.length > 1 ? 'Added to every selected item' : 'E.g. the rug on the loom or finished'}>
-          <input type="file" accept="image/*" multiple onChange={(e) => setFiles([...(e.target.files ?? [])])} />
+          <div className="row file-row">
+            <button type="button" className="btn small" onClick={() => fileRef.current?.click()}>
+              Choose photos
+            </button>
+            <span className="muted small">{files.length ? files.map((f) => f.name).join(', ') : 'No photo selected'}</span>
+            <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => setFiles([...(e.target.files ?? [])])} />
+          </div>
         </Field>
         <div className="actions end">
           <button type="button" className="btn" onClick={() => onClose(false)}>

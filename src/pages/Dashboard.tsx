@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useData } from '../data/store'
-import { Card, Empty, PageHeader, Stat } from '../components/ui'
+import { Card, Empty, PageHeader, Stat, useAction } from '../components/ui'
+import { api } from '../data/store'
 import { ItemsTable } from '../components/ItemsTable'
 import { StatusDialog } from '../components/StatusDialog'
 import { METHOD_LABEL, OPEN_STATUSES, STATUS_LABEL, fmtDate, fmtDateTime, invoiceBalance, isLate, money } from '../lib/format'
@@ -10,12 +11,14 @@ import type { Item, ItemStatus } from '../types'
 export default function Dashboard() {
   const { me, db, supplierName, userName } = useData()
   const [dialog, setDialog] = useState<string[] | null>(null)
+  const { run } = useAction()
   if (!me) return null
   const admin = me.role === 'admin'
   const items = db.items
   const count = (f: (i: Item) => boolean) => items.filter(f).length
 
-  const awaiting = items.filter((i) => i.status === 'new')
+  const pendingApproval = items.filter((i) => i.approval === 'pending')
+  const awaiting = items.filter((i) => i.status === 'new' && i.approval !== 'pending')
   const late = items.filter(isLate)
   const readyNoShipment = items.filter((i) => i.status === 'ready' && !i.shipmentId)
   const noDate = items.filter((i) => ['confirmed', 'in_production'].includes(i.status) && !i.expectedReadyDate)
@@ -54,10 +57,57 @@ export default function Dashboard() {
 
       <div className="stats">
         <Stat label="Open items" value={openCount} to="/items" />
-        <Stat label="Need attention" value={attention.length} tone={late.length ? 'bad' : ''} to={late.length ? '/items?late=1' : '/items?status=new'} />
+        <Stat label={pendingApproval.length && admin ? `Need attention (${pendingApproval.length} to approve)` : 'Need attention'} value={attention.length + (admin ? pendingApproval.length : 0)} tone={late.length ? 'bad' : ''} to={late.length ? '/items?late=1' : '/items?status=new'} />
         <Stat label="On the way" value={count((i) => i.status === 'shipped')} to="/shipments" />
         <Stat label={admin ? 'Still to pay' : 'Koreman still has to pay'} value={outstanding} to="/invoices" />
       </div>
+
+      {pendingApproval.length > 0 && (
+        <Card
+          title={admin ? `Waiting for your approval (${pendingApproval.length})` : `Waiting for Koreman's approval (${pendingApproval.length})`}
+          actions={
+            admin && (
+              <button className="btn small primary" onClick={() => run(() => api.approveItems(pendingApproval.map((i) => i.id)), 'All approved')}>
+                Approve all
+              </button>
+            )
+          }
+        >
+          <ul className="compact-list">
+            {pendingApproval.map((i) => (
+              <li key={i.id}>
+                <span>
+                  <Link to={`/items/${i.id}`}>{[i.design, i.quality, i.color].filter(Boolean).join(' · ')}</Link>
+                  <span className="muted small">
+                    {' · '}
+                    {db.orders.find((o) => o.id === i.orderId)?.number}
+                    {admin && ' · ' + supplierName(i.supplierId)}
+                    {i.photos?.length ? ` · ${i.photos.length} photo(s)` : ''}
+                  </span>
+                </span>
+                {admin ? (
+                  <span className="nowrap">
+                    <button className="btn small" onClick={() => run(() => api.approveItems([i.id]), 'Approved')}>
+                      Approve
+                    </button>{' '}
+                    <button
+                      className="btn small ghost danger"
+                      onClick={() => {
+                        const reason = prompt('Reason for rejecting (visible to the supplier):') ?? undefined
+                        run(() => api.rejectItems([i.id], reason || undefined), 'Rejected')
+                      }}
+                    >
+                      Reject
+                    </button>
+                  </span>
+                ) : (
+                  <span className="badge st-new">Awaiting approval</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <Card
         title="Needs attention"

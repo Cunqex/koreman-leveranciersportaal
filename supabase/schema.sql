@@ -36,6 +36,7 @@ create table orders (
   order_date date not null default current_date,
   required_by date,
   notes text,
+  kind text not null default 'order' check (kind in ('order', 'proposal')),
   created_by uuid references profiles(id),
   created_at timestamptz not null default now()
 );
@@ -84,6 +85,8 @@ create table items (
   package_no text,
   net_weight_kg numeric,
   gross_weight_kg numeric,
+  approval text check (approval in ('pending', 'approved', 'rejected')), -- null = created by Koreman
+  created_by uuid references profiles(id),
   updated_at timestamptz not null default now()
 );
 create index on items (supplier_id, status);
@@ -164,9 +167,11 @@ create policy self_read on profiles for select using (id = auth.uid());
 
 create policy admin_all on orders for all using (is_admin()) with check (is_admin());
 create policy supplier_read on orders for select using (supplier_id = my_supplier_id());
+create policy supplier_insert on orders for insert with check (supplier_id = my_supplier_id() and created_by = auth.uid());
 
 create policy admin_all on items for all using (is_admin()) with check (is_admin());
 create policy supplier_read on items for select using (supplier_id = my_supplier_id());
+create policy supplier_insert on items for insert with check (supplier_id = my_supplier_id() and approval = 'pending');
 create policy supplier_update on items for update using (supplier_id = my_supplier_id()) with check (supplier_id = my_supplier_id());
 
 create policy admin_all on shipments for all using (is_admin()) with check (is_admin());

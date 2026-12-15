@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import type { Item, Order } from '../types'
 import { useData } from '../data/store'
 import { KIND_LABEL, STATUS_LABEL, fmtDate, isLate, itemTitle, sizeLabel } from '../lib/format'
-import { StatusBadge } from './ui'
+import { ItemStatusBadge } from './ui'
 
 export function ItemGrid({ items, selected, onToggle }: { items: Item[]; selected?: Set<string>; onToggle?: (id: string) => void }) {
   return (
@@ -51,7 +51,7 @@ export function ItemCard({ item, selected, onToggle }: { item: Item; selected?: 
         <span className={`tile-date ${late ? 'late' : ''}`}>
           {done ? `Ready ${fmtDate(item.readyDate)}` : item.expectedReadyDate ? `${late ? 'Was due' : 'Ready by'} ${fmtDate(item.expectedReadyDate)}` : 'No date yet'}
         </span>
-        <StatusBadge status={item.status} />
+        <ItemStatusBadge item={item} />
       </div>
     </div>
   )
@@ -66,7 +66,7 @@ export function OrderCard({ order }: { order: Order }) {
   items.forEach((i) => counts.set(i.status, (counts.get(i.status) ?? 0) + 1))
   const late = items.some(isLate)
   const designs = [...new Set(items.map((i) => i.design).filter(Boolean))]
-  const overlay = [me?.role === 'admin' ? supplierName(order.supplierId) : null, `${items.length} item${items.length === 1 ? '' : 's'}`].filter(Boolean).join(' · ')
+  const overlay = [order.kind === 'proposal' ? 'Design proposal' : null, me?.role === 'admin' ? supplierName(order.supplierId) : null, `${items.length} item${items.length === 1 ? '' : 's'}`].filter(Boolean).join(' · ')
   const allDone = items.length > 0 && items.every((i) => ['delivered', 'cancelled'].includes(i.status))
   return (
     <div className="tile" onClick={() => nav(`/orders/${order.id}`)} role="link" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && nav(`/orders/${order.id}`)}>
@@ -86,7 +86,7 @@ export function OrderCard({ order }: { order: Order }) {
             .map(([s, n]) => `${n} ${STATUS_LABEL[s as Item['status']].toLowerCase()}`)
             .join(' · ') || 'No items'}
         </span>
-        {allDone ? <span className="badge st-delivered">Completed</span> : late ? <span className="badge st-cancelled" style={{ textDecoration: 'none' }}>Late</span> : null}
+        {items.some((i) => i.approval === 'pending') ? <span className="badge st-new">Awaiting approval</span> : allDone ? <span className="badge st-delivered">Completed</span> : late ? <span className="badge st-cancelled" style={{ textDecoration: 'none' }}>Late</span> : null}
       </div>
     </div>
   )

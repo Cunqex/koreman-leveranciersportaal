@@ -286,3 +286,7 @@ a.stat:hover { text-decoration: none; box-shadow: var(--shadow-pop); }
 .lightbox-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; color: #fff; font-size: 13px; width: min(900px, 100%); }
 @media (max-width: 560px) { .card-grid { grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px; } .tile-body, .tile-foot { padding-left: 12px; padding-right: 12px; } .tile-foot { flex-direction: column; align-items: flex-start; } }
 .back-btn { height: 38px; flex-shrink: 0; }
+.choice-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 16px 20px; } @media (max-width: 700px) { .choice-row { grid-template-columns: 1fr; } }
+.file-row { align-items: center; }
+.content > .alert.error { margin-bottom: 16px; }
+.compact-list li { align-items: center; }

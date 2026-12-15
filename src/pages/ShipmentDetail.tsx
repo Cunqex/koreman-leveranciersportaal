@@ -253,7 +253,7 @@ function PackingRow({ item, locked }: { item: Item; locked: boolean }) {
 function AddItemsModal({ shipment, onClose }: { shipment: Shipment; onClose: () => void }) {
   const { db } = useData()
   const { busy, run } = useAction()
-  const candidates = db.items.filter((i) => i.supplierId === shipment.supplierId && !i.shipmentId && !['cancelled', 'delivered', 'shipped'].includes(i.status))
+  const candidates = db.items.filter((i) => i.supplierId === shipment.supplierId && !i.shipmentId && i.approval !== 'pending' && !['cancelled', 'delivered', 'shipped'].includes(i.status))
   const [sel, setSel] = useState<Set<string>>(new Set(candidates.filter((i) => i.status === 'ready').map((i) => i.id)))
   return (
     <Modal title={`Add items to ${shipment.reference}`} onClose={onClose}>

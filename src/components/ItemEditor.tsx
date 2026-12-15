@@ -72,6 +72,11 @@ export function ItemEditor({ value, onChange, currency = 'EUR', admin = true }: 
       <Field label="Expected ready date">
         <input type="date" value={value.expectedReadyDate ?? ''} onChange={(e) => set('expectedReadyDate', e.target.value || undefined)} />
       </Field>
+      {!admin && (
+        <Field label="Note for Koreman" wide>
+          <input value={value.supplierNote ?? ''} onChange={(e) => set('supplierNote', e.target.value || undefined)} placeholder="e.g. new design discussed on WhatsApp, colour from sample 3" />
+        </Field>
+      )}
       {admin && (
         <Field label="Instructions for supplier" wide>
           <input value={value.koremanNote ?? ''} onChange={(e) => set('koremanNote', e.target.value || undefined)} placeholder="e.g. follow colour sample 3, extra dense" />

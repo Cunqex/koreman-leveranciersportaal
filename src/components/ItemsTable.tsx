@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import type { Item } from '../types'
 import { useData } from '../data/store'
 import { KIND_LABEL, fmtDate, isLate, itemTitle, sizeLabel } from '../lib/format'
-import { StatusBadge } from './ui'
+import { ItemStatusBadge } from './ui'
 
 export function ItemsTable({
   items,
@@ -83,7 +83,7 @@ export function ItemsTable({
                 {admin && <td className="nowrap">{supplierName(it.supplierId)}</td>}
                 <td>{it.customerReference ?? <span className="muted">—</span>}</td>
                 <td>
-                  <StatusBadge status={it.status} />
+                  <ItemStatusBadge item={it} />
                 </td>
                 <td className={`nowrap ${late ? 'late' : ''}`}>
                   {it.status === 'ready' || it.status === 'shipped' || it.status === 'delivered' ? (
@@ -99,7 +99,7 @@ export function ItemsTable({
                 {(onUpdate || extra) && (
                   <td className="nowrap right">
                     {extra?.(it)}
-                    {onUpdate && it.status !== 'cancelled' && !(me?.role === 'supplier' && ['shipped', 'delivered'].includes(it.status)) && (
+                    {onUpdate && it.status !== 'cancelled' && !(me?.role === 'supplier' && (['shipped', 'delivered'].includes(it.status) || it.approval === 'pending')) && (
                       <button className="btn small" onClick={() => onUpdate(it)}>
                         Update
                       </button>

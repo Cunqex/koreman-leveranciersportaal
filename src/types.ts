@@ -36,6 +36,7 @@ export interface Order {
   orderDate: string
   requiredBy?: string
   notes?: string
+  kind?: 'order' | 'proposal' // proposal = new design suggested by the supplier
   createdBy: string
   createdAt: string
 }
@@ -80,6 +81,9 @@ export interface Item {
   netWeightKg?: number
   grossWeightKg?: number
   photos?: Photo[]
+  /** Items created by a supplier need Koreman's approval. Undefined = created by Koreman. */
+  approval?: 'pending' | 'approved' | 'rejected'
+  createdBy?: string
   updatedAt: string
 }
 

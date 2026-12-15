@@ -31,11 +31,9 @@ export default function Orders() {
         title="Orders"
         subtitle={admin ? 'Purchase orders placed with our suppliers' : 'Orders placed by Koreman'}
         actions={
-          admin && (
-            <Link className="btn primary" to="/orders/new">
-              + New order
-            </Link>
-          )
+          <Link className="btn primary" to="/orders/new">
+            {admin ? '+ New order' : '+ New order / design proposal'}
+          </Link>
         }
       />
       <Card>
@@ -46,7 +44,7 @@ export default function Orders() {
           </label>
         </div>
         {rows.length === 0 ? (
-          <Empty>{admin ? 'No orders yet. Create the first one with “New order”.' : 'No open orders.'}</Empty>
+          <Empty>'No orders yet. Create the first one with “New order”.'</Empty>
         ) : (
           <div className="card-grid">
             {rows.map(({ o }) => (

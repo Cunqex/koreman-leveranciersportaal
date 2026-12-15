@@ -10,13 +10,15 @@ export default function OrderNew() {
   const nav = useNavigate()
   const { busy, run } = useAction()
   const [supplierId, setSupplierId] = useState(me?.role === 'supplier' ? me.supplierId ?? '' : db.suppliers[0]?.id ?? '')
-  const [number, setNumber] = useState(suggestOrderNumber())
+  const isSupplier = me?.role === 'supplier'
+  const [kind, setKind] = useState<'order' | 'proposal'>('order')
+  const [number, setNumber] = useState(isSupplier ? '' : suggestOrderNumber())
   const [orderDate, setOrderDate] = useState(today())
   const [requiredBy, setRequiredBy] = useState('')
   const [notes, setNotes] = useState('')
   const [items, setItems] = useState<ItemDraft[]>([emptyDraft()])
 
-  if (me?.role !== 'admin') return <Empty>Only Koreman can create orders.</Empty>
+  if (!me) return null
   if (!db.suppliers.length) return <Empty>Add a supplier first under “Suppliers & accounts”.</Empty>
   const currency = db.suppliers.find((s) => s.id === supplierId)?.currency ?? 'EUR'
 
@@ -24,17 +26,43 @@ export default function OrderNew() {
     e.preventDefault()
     const valid = items.filter((i) => i.design?.trim())
     const o = await run(
-      () => api.createOrder({ supplierId, number, orderDate, requiredBy: requiredBy || undefined, notes: notes || undefined }, valid),
-      'Order created',
+      () => api.createOrder({ supplierId, number, kind, orderDate, requiredBy: requiredBy || undefined, notes: notes || undefined }, valid),
+      isSupplier ? 'Sent to Koreman for approval' : 'Order created',
     )
     if (o) nav(`/orders/${o.id}`)
   }
 
   return (
     <form onSubmit={submit}>
-      <PageHeader title="New order" subtitle="The supplier sees this order immediately and can confirm it." />
-      <Card title="Order">
+      <PageHeader
+        title={isSupplier ? (kind === 'proposal' ? 'New design proposal' : 'New order') : 'New order'}
+        subtitle={
+          isSupplier
+            ? 'Koreman gets a notification on their dashboard and approves the items before production.'
+            : 'The supplier sees this order immediately and can confirm it.'
+        }
+      />
+      {isSupplier && (
+        <Card title="What are you adding?">
+          <div className="choice-row">
+            <button type="button" className={`pick ${kind === 'order' ? 'active' : ''}`} onClick={() => setKind('order')}>
+              <strong>Order from Koreman</strong>
+              <small>Koreman ordered by email, phone or WhatsApp. Enter it here so the status can be tracked.</small>
+            </button>
+            <button
+              type="button"
+              className={`pick ${kind === 'proposal' ? 'active' : ''}`}
+onClick={() => setKind('proposal')}
+            >
+              <strong>New design proposal</strong>
+              <small>A new design or sample you want to show Koreman. Add photos after saving; Koreman approves or rejects it.</small>
+            </button>
+          </div>
+        </Card>
+      )}
+      <Card title={kind === 'proposal' ? 'Proposal' : 'Order'}>
         <div className="grid4">
+          {!isSupplier && (
           <Field label="Supplier *">
             <select value={supplierId} onChange={(e) => setSupplierId(e.target.value)} required>
               {db.suppliers.map((s) => (
@@ -44,8 +72,9 @@ export default function OrderNew() {
               ))}
             </select>
           </Field>
-          <Field label="Order number *">
-            <input value={number} onChange={(e) => setNumber(e.target.value)} required />
+          )}
+          <Field label={isSupplier ? (kind === 'proposal' ? 'Reference' : 'Koreman order / PO number') : 'Order number *'} hint={isSupplier ? 'Leave empty to number it automatically' : undefined}>
+            <input value={number} onChange={(e) => setNumber(e.target.value)} required={!isSupplier} />
           </Field>
           <Field label="Order date">
             <input type="date" value={orderDate} onChange={(e) => setOrderDate(e.target.value)} required />
@@ -53,7 +82,7 @@ export default function OrderNew() {
           <Field label="Required by">
             <input type="date" value={requiredBy} onChange={(e) => setRequiredBy(e.target.value)} />
           </Field>
-          <Field label="Notes for the supplier" wide>
+          <Field label={isSupplier ? 'Notes for Koreman' : 'Notes for the supplier'} wide>
             <input value={notes} onChange={(e) => setNotes(e.target.value)} />
           </Field>
         </div>
@@ -76,7 +105,7 @@ export default function OrderNew() {
             </>
           }
         >
-          <ItemEditor value={it} currency={currency} onChange={(v) => setItems(items.map((x, i) => (i === idx ? v : x)))} />
+          <ItemEditor value={it} currency={currency} admin={!isSupplier} onChange={(v) => setItems(items.map((x, i) => (i === idx ? v : x)))} />
         </Card>
       ))}
 
@@ -86,7 +115,7 @@ export default function OrderNew() {
         </button>
         <span className="spacer" />
         <button className="btn primary" disabled={busy}>
-          Create order
+          {isSupplier ? 'Send to Koreman for approval' : 'Create order'}
         </button>
       </div>
     </form>

@@ -24,12 +24,15 @@ export default function OrderDetail() {
   const currency = db.suppliers.find((s) => s.id === order.supplierId)?.currency ?? 'EUR'
   const total = items.filter((i) => i.status !== 'cancelled').reduce((s, i) => s + itemAmount(i), 0)
   const sel = [...selected]
-  const openIds = items.filter((i) => ['new'].includes(i.status)).map((i) => i.id)
+  const pendingIds = items.filter((i) => i.approval === 'pending').map((i) => i.id)
+  const openIds = items.filter((i) => i.status === 'new' && i.approval !== 'pending').map((i) => i.id)
+  const canEditOrder = admin || order.createdBy === me.id
+  const title = order.kind === 'proposal' ? 'Design proposal' : 'Order'
 
   return (
     <>
       <PageHeader
-        title={`Order ${order.number}`}
+        title={`${title} ${order.number}`}
         subtitle={
           <>
             {admin && `${supplierName(order.supplierId)} · `}ordered {fmtDate(order.orderDate)}
@@ -38,12 +41,28 @@ export default function OrderDetail() {
         }
         actions={
           <>
-            {openIds.length > 0 && (
+            {admin && pendingIds.length > 0 && (
+              <>
+                <button className="btn primary" onClick={() => run(() => api.approveItems(pendingIds), `${pendingIds.length} item(s) approved`)}>
+                  Approve {pendingIds.length === items.length ? 'all' : `${pendingIds.length} item(s)`}
+                </button>
+                <button
+                  className="btn"
+                  onClick={() => {
+                    const reason = prompt('Reason for rejecting (visible to the supplier):') ?? undefined
+                    run(() => api.rejectItems(pendingIds, reason || undefined), 'Rejected')
+                  }}
+                >
+                  Reject
+                </button>
+              </>
+            )}
+            {openIds.length > 0 && !(admin && pendingIds.length) && (
               <button className="btn primary" onClick={() => setDialog(openIds)}>
                 Confirm {openIds.length === items.length ? 'whole order' : `${openIds.length} new item(s)`}
               </button>
             )}
-            {admin && (
+            {canEditOrder && (
               <button className="btn" onClick={() => setEditing(!editing)}>
                 Edit order
               </button>
@@ -53,7 +72,8 @@ export default function OrderDetail() {
       />
       {order.notes && <div className="alert info">{order.notes}</div>}
 
-      {editing && admin && (
+      {!admin && pendingIds.length > 0 && <div className="alert warn">{pendingIds.length} item(s) are waiting for Koreman's approval. You can still edit them until they are approved.</div>}
+      {editing && canEditOrder && (
         <Card title="Edit order">
           <form
             className="grid4"
@@ -145,7 +165,7 @@ export default function OrderDetail() {
             onUpdate={(i) => setDialog([i.id])}
           />
         )}
-        {admin && !adding && (
+        {!adding && (
           <div className="pad">
             <button className="btn small" onClick={() => setAdding(emptyDraft())}>
               + Add rug / sample
@@ -163,7 +183,7 @@ export default function OrderDetail() {
               if (ok !== undefined) setAdding(null)
             }}
           >
-            <ItemEditor value={adding} onChange={setAdding} currency={currency} />
+            <ItemEditor value={adding} onChange={setAdding} currency={currency} admin={admin} />
             <div className="actions end">
               <button type="button" className="btn" onClick={() => setAdding(null)}>
                 Cancel

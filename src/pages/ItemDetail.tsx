@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, useData } from '../data/store'
-import { Card, Empty, Field, PageHeader, StatusBadge, useAction } from '../components/ui'
+import { Card, Empty, Field, ItemStatusBadge, PageHeader, useAction } from '../components/ui'
 import { StatusDialog } from '../components/StatusDialog'
 import { ItemEditor, type ItemDraft } from '../components/ItemEditor'
 import { PhotoGallery, PhotoUpload } from '../components/Photos'
@@ -24,7 +24,9 @@ export default function ItemDetail() {
   const currency = supplier?.currency ?? 'EUR'
   const events = db.events.filter((e) => e.entity === 'item' && e.entityId === item.id)
   const invoiceLines = db.invoices.flatMap((inv) => inv.lines.filter((l) => l.itemId === item.id).map(() => inv))
-  const canUpdate = item.status !== 'cancelled' && (admin || !['shipped', 'delivered'].includes(item.status))
+  const pending = item.approval === 'pending'
+  const canUpdate = item.status !== 'cancelled' && (admin || (!['shipped', 'delivered'].includes(item.status) && !pending))
+  const canEditDetails = admin || pending
 
   const steps: [string, string | undefined, boolean][] = [
     ['Ordered', order?.orderDate, true],
@@ -40,7 +42,7 @@ export default function ItemDetail() {
       <PageHeader
         title={
           <>
-            {itemTitle(item) || 'Unnamed item'} <StatusBadge status={item.status} />
+            {itemTitle(item) || 'Unnamed item'} <ItemStatusBadge item={item} />
           </>
         }
         subtitle={
@@ -57,7 +59,23 @@ export default function ItemDetail() {
                 Update status
               </button>
             )}
-            {admin && !editing && (
+            {admin && pending && (
+              <>
+                <button className="btn primary" onClick={() => run(() => api.approveItems([item.id]), 'Approved')}>
+                  Approve
+                </button>
+                <button
+                  className="btn"
+                  onClick={() => {
+                    const reason = prompt('Reason for rejecting (visible to the supplier):') ?? undefined
+                    run(() => api.rejectItems([item.id], reason || undefined), 'Rejected')
+                  }}
+                >
+                  Reject
+                </button>
+              </>
+            )}
+            {canEditDetails && !editing && (
               <button className="btn" onClick={() => setEditing({ ...item })}>
                 Edit details
               </button>
@@ -65,6 +83,15 @@ export default function ItemDetail() {
           </>
         }
       />
+
+      {pending && (
+        <div className="alert warn">
+          {admin
+            ? `Added by ${userName(item.createdBy)}. Check the details and photos, then approve or reject.`
+            : 'Waiting for Koreman to approve this item. You can still change the details and add photos.'}
+        </div>
+      )}
+      {item.approval === 'rejected' && <div className="alert error">Rejected by Koreman{item.koremanNote ? `: ${item.koremanNote}` : '.'}</div>}
 
       <Card title="Progress">
         <ol className="timeline">
@@ -97,7 +124,7 @@ export default function ItemDetail() {
               if (ok !== undefined) setEditing(null)
             }}
           >
-            <ItemEditor value={editing} onChange={setEditing} currency={currency} />
+            <ItemEditor value={editing} onChange={setEditing} currency={currency} admin={admin} />
             <div className="actions end">
               <button
                 type="button"

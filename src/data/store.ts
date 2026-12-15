@@ -168,9 +168,9 @@ function clean<T extends object>(obj: T): T {
   return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as T
 }
 
-function nextOrderNumber(): string {
+function nextOrderNumber(kind: 'order' | 'proposal' = 'order'): string {
   const year = new Date().getFullYear()
-  const prefix = `KO-${year}-`
+  const prefix = `${kind === 'proposal' ? 'PR' : 'KO'}-${year}-`
   const nums = must()
     .orders.filter((o) => o.number.startsWith(prefix))
     .map((o) => parseInt(o.number.slice(prefix.length), 10))
@@ -179,8 +179,8 @@ function nextOrderNumber(): string {
   return prefix + String(n).padStart(4, '0')
 }
 
-export function suggestOrderNumber(): string {
-  return nextOrderNumber()
+export function suggestOrderNumber(kind: 'order' | 'proposal' = 'order'): string {
+  return nextOrderNumber(kind)
 }
 
 export function suggestShipmentReference(supplierId: string): string {
@@ -294,31 +294,36 @@ export const api = {
   async createOrder(order: Omit<Order, 'id' | 'createdAt' | 'createdBy' | 'number'> & { number?: string }, items: Partial<Item>[]): Promise<Order> {
     const u = requireSupplierAccess(order.supplierId)
     const d = must()
-    const number = (order.number || '').trim() || nextOrderNumber()
+    const number = (order.number || '').trim() || nextOrderNumber(order.kind)
     if (d.orders.some((o) => o.number === number)) throw new Error(`Order number ${number} already exists`)
+    if (!items.length) throw new Error('Add at least one rug or sample')
     const o: Order = clean({ ...order, number, id: randomId('o_'), createdBy: u.id, createdAt: new Date().toISOString() })
     d.orders.push(o)
-    items.forEach((it, idx) => d.items.push(newItem(o, it, idx + 1)))
-    log('order', o.id, o.supplierId, `Order ${o.number} created with ${items.length} item(s)`)
+    items.forEach((it, idx) => d.items.push(newItem(o, it, idx + 1, u)))
+    const what = o.kind === 'proposal' ? 'Design proposal' : 'Order'
+    log('order', o.id, o.supplierId, `${what} ${o.number} created with ${items.length} item(s)${u.role === 'supplier' ? ' (awaiting Koreman approval)' : ''}`)
     persist()
     return o
   },
 
   async updateOrder(id: string, patch: Partial<Pick<Order, 'number' | 'orderDate' | 'requiredBy' | 'notes'>>) {
-    requireAdmin()
     const o = must().orders.find((x) => x.id === id)
     if (!o) throw new Error('Order not found')
+    const u = requireSupplierAccess(o.supplierId)
+    if (u.role === 'supplier' && o.createdBy !== u.id) throw new Error('Only Koreman can change this order')
     Object.assign(o, patch)
     log('order', o.id, o.supplierId, `Order ${o.number} details updated`)
     persist()
   },
 
   async deleteOrder(id: string) {
-    requireAdmin()
     const d = must()
     const o = d.orders.find((x) => x.id === id)
     if (!o) return
+    const u = requireSupplierAccess(o.supplierId)
     const items = d.items.filter((i) => i.orderId === id)
+    if (u.role === 'supplier' && (o.createdBy !== u.id || items.some((i) => i.approval !== 'pending' && i.approval !== 'rejected')))
+      throw new Error('Only Koreman can delete this order')
     if (items.some((i) => i.shipmentId)) throw new Error('Some items are already in a shipment. Remove them from the shipment first.')
     d.items = d.items.filter((i) => i.orderId !== id)
     d.orders = d.orders.filter((x) => x.id !== id)
@@ -330,11 +335,11 @@ export const api = {
     const d = must()
     const o = d.orders.find((x) => x.id === orderId)
     if (!o) throw new Error('Order not found')
-    requireSupplierAccess(o.supplierId)
+    const u = requireSupplierAccess(o.supplierId)
     const lineNo = Math.max(0, ...d.items.filter((i) => i.orderId === orderId).map((i) => i.lineNo)) + 1
-    const it = newItem(o, data, lineNo)
+    const it = newItem(o, data, lineNo, u)
     d.items.push(it)
-    log('item', it.id, o.supplierId, `Item added to ${o.number}: ${it.design}`)
+    log('item', it.id, o.supplierId, `Item added to ${o.number}: ${it.design}${it.approval === 'pending' ? ' (awaiting Koreman approval)' : ''}`)
     persist()
   },
 
@@ -350,7 +355,16 @@ export const api = {
     delete p.supplierId
     delete p.status
     delete p.shipmentId
-    if (u.role === 'supplier') delete p.koremanNote
+    delete p.approval
+    delete p.createdBy
+    if (u.role === 'supplier') {
+      delete p.koremanNote
+      if (it.approval !== 'pending') {
+        // after approval the supplier may only change its own note and dates
+        const allowed: (keyof Item)[] = ['supplierNote', 'expectedReadyDate', 'packageNo', 'netWeightKg', 'grossWeightKg']
+        for (const k of Object.keys(p) as (keyof Item)[]) if (!allowed.includes(k)) delete p[k]
+      }
+    }
     const noteChanged = p.supplierNote !== undefined && p.supplierNote !== it.supplierNote
     Object.assign(it, p, { updatedAt: new Date().toISOString() })
     log('item', it.id, it.supplierId, noteChanged && p.supplierNote ? `Note: ${p.supplierNote}` : `Details updated`)
@@ -358,10 +372,11 @@ export const api = {
   },
 
   async deleteItem(id: string) {
-    requireAdmin()
     const d = must()
     const it = d.items.find((x) => x.id === id)
     if (!it) return
+    const u = requireSupplierAccess(it.supplierId)
+    if (u.role === 'supplier' && it.approval !== 'pending' && it.approval !== 'rejected') throw new Error('Only Koreman can delete this item')
     if (it.shipmentId) throw new Error('Item is in a shipment. Remove it from the shipment first.')
     d.items = d.items.filter((x) => x.id !== id)
     log('item', id, it.supplierId, `Item ${it.design} removed`)
@@ -384,6 +399,11 @@ export const api = {
       requireSupplierAccess(it.supplierId)
       if (it.status === 'cancelled' && u.role === 'supplier') continue
       if (u.role === 'supplier' && (it.status === 'shipped' || it.status === 'delivered')) continue
+      if (u.role === 'supplier' && (it.approval === 'pending' || it.approval === 'rejected')) {
+        if (ids.length === 1) throw new Error('Koreman has to approve this item first')
+        continue
+      }
+      if (it.approval === 'pending') it.approval = 'approved' // Koreman changing the status counts as approval
       it.status = status
       if (status === 'confirmed') it.confirmedDate = date
       if (status === 'in_production') {
@@ -415,6 +435,39 @@ export const api = {
       if (note) it.supplierNote = note
       it.updatedAt = new Date().toISOString()
       log('item', it.id, it.supplierId, `Expected ready date → ${fmtDate(date)}${note ? ' · ' + note : ''}`)
+    }
+    persist()
+  },
+
+  async approveItems(ids: string[]) {
+    requireAdmin()
+    const d = must()
+    const date = today()
+    for (const id of ids) {
+      const it = d.items.find((x) => x.id === id)
+      if (!it || it.approval !== 'pending') continue
+      it.approval = 'approved'
+      if (it.status === 'new') {
+        it.status = 'confirmed'
+        it.confirmedDate = date
+      }
+      it.updatedAt = new Date().toISOString()
+      log('item', it.id, it.supplierId, 'Approved by Koreman')
+    }
+    persist()
+  },
+
+  async rejectItems(ids: string[], reason?: string) {
+    requireAdmin()
+    const d = must()
+    for (const id of ids) {
+      const it = d.items.find((x) => x.id === id)
+      if (!it || it.approval !== 'pending') continue
+      it.approval = 'rejected'
+      it.status = 'cancelled'
+      if (reason) it.koremanNote = reason
+      it.updatedAt = new Date().toISOString()
+      log('item', it.id, it.supplierId, `Rejected by Koreman${reason ? ' · ' + reason : ''}`)
     }
     persist()
   },
@@ -623,7 +676,8 @@ export const api = {
   },
 }
 
-function newItem(o: Order, data: Partial<Item>, lineNo: number): Item {
+function newItem(o: Order, data: Partial<Item>, lineNo: number, by?: User): Item {
+  const supplierMade = by?.role === 'supplier'
   return clean({
     kind: 'rug',
     design: '',
@@ -632,6 +686,8 @@ function newItem(o: Order, data: Partial<Item>, lineNo: number): Item {
     shape: 'rectangle',
     status: 'new',
     ...data,
+    ...(supplierMade ? { status: 'new' as ItemStatus, approval: 'pending' as const, koremanNote: undefined } : {}),
+    createdBy: by?.id,
     id: randomId('i_'),
     orderId: o.id,
     supplierId: o.supplierId,
@@ -647,6 +703,7 @@ function attachItems(s: Shipment, itemIds: string[]) {
     if (!it) continue
     if (it.supplierId !== s.supplierId) throw new Error('Item belongs to another supplier')
     if (it.status === 'cancelled') continue
+    if (it.approval === 'pending') throw new Error(`${it.design} still needs Koreman's approval`)
     if (it.shipmentId && it.shipmentId !== s.id) {
       const other = d.shipments.find((x) => x.id === it.shipmentId)
       throw new Error(`${it.design} is already in shipment ${other?.reference ?? ''}`)

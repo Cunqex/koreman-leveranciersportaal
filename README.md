@@ -8,7 +8,9 @@ group items into shipments, generate packing lists, create invoices and see what
 
 | | Koreman admin | Supplier (e.g. Rajeev) |
 |---|---|---|
-| Create orders with rugs/samples | ✓ | – |
+| Create orders with rugs/samples | ✓ | ✓ (needs Koreman approval) |
+| Propose new designs | – | ✓ (needs Koreman approval) |
+| Approve / reject supplier items | ✓ | – |
 | See orders | all suppliers | only their own |
 | Update status, expected ready date, notes | ✓ | ✓ |
 | Create shipments, packing lists | ✓ | ✓ |

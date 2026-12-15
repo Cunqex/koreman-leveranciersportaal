@@ -47,7 +47,7 @@ export default function ShipmentNew() {
   const { busy, run } = useAction()
   const [supplierId, setSupplierId] = useState(me?.role === 'supplier' ? me.supplierId ?? '' : db.suppliers[0]?.id ?? '')
   const [data, setData] = useState<Partial<Shipment>>({ reference: supplierId ? suggestShipmentReference(supplierId) : '', method: 'sea' })
-  const candidates = db.items.filter((i) => i.supplierId === supplierId && !i.shipmentId && !['cancelled', 'delivered', 'shipped'].includes(i.status))
+  const candidates = db.items.filter((i) => i.supplierId === supplierId && !i.shipmentId && i.approval !== 'pending' && !['cancelled', 'delivered', 'shipped'].includes(i.status))
   const [selected, setSelected] = useState<Set<string>>(new Set(candidates.filter((i) => i.status === 'ready').map((i) => i.id)))
   if (!me) return null
   if (!supplierId) return <Empty>No supplier available.</Empty>
