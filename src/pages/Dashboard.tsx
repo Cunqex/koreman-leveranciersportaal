@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useData } from '../data/store'
-import { Card, Empty, PageHeader, ShipmentBadge, Stat } from '../components/ui'
+import { Card, Empty, PageHeader, Stat } from '../components/ui'
 import { ItemsTable } from '../components/ItemsTable'
 import { StatusDialog } from '../components/StatusDialog'
-import { METHOD_LABEL, OPEN_STATUSES, fmtDate, fmtDateTime, invoiceBalance, isLate, money } from '../lib/format'
-import type { Item } from '../types'
+import { METHOD_LABEL, OPEN_STATUSES, STATUS_LABEL, fmtDate, fmtDateTime, invoiceBalance, isLate, money } from '../lib/format'
+import type { Item, ItemStatus } from '../types'
 
 export default function Dashboard() {
   const { me, db, supplierName, userName } = useData()
@@ -28,7 +28,11 @@ export default function Dashboard() {
   }
   const outstanding = [...balances.entries()].map(([c, v]) => money(v, c)).join(' + ') || money(0)
 
-  const todo = admin ? late : [...awaiting, ...noDate.filter((i) => !awaiting.includes(i)), ...late.filter((i) => !awaiting.includes(i) && !noDate.includes(i))]
+  const attention = admin
+    ? [...awaiting, ...late.filter((i) => !awaiting.includes(i))]
+    : [...awaiting, ...noDate.filter((i) => !awaiting.includes(i)), ...late.filter((i) => !awaiting.includes(i) && !noDate.includes(i))]
+  const openCount = items.filter((i) => OPEN_STATUSES.includes(i.status)).length
+  const statusRows: [ItemStatus, number][] = (['new', 'confirmed', 'in_production', 'on_hold', 'ready', 'shipped'] as ItemStatus[]).map((s) => [s, count((i) => i.status === s)])
 
   return (
     <>
@@ -49,78 +53,51 @@ export default function Dashboard() {
       />
 
       <div className="stats">
-        <Stat label="Awaiting confirmation" value={awaiting.length} tone={awaiting.length ? 'warn' : ''} to="/items?status=new" />
-        <Stat label="Confirmed" value={count((i) => i.status === 'confirmed')} to="/items?status=confirmed" />
-        <Stat label="In production" value={count((i) => i.status === 'in_production')} to="/items?status=in_production" />
-        <Stat label="Late (past expected date)" value={late.length} tone={late.length ? 'bad' : ''} to="/items?late=1" />
-        <Stat label="Ready, not shipped" value={readyNoShipment.length} tone={readyNoShipment.length ? 'good' : ''} to="/items?status=ready" />
-        <Stat label="On the way" value={count((i) => i.status === 'shipped')} to="/items?status=shipped" />
-        <Stat label={admin ? 'We still have to pay' : 'Koreman still has to pay'} value={outstanding} to="/invoices" />
+        <Stat label="Open items" value={openCount} to="/items" />
+        <Stat label="Need attention" value={attention.length} tone={late.length ? 'bad' : ''} to={late.length ? '/items?late=1' : '/items?status=new'} />
+        <Stat label="On the way" value={count((i) => i.status === 'shipped')} to="/shipments" />
+        <Stat label={admin ? 'Still to pay' : 'Koreman still has to pay'} value={outstanding} to="/invoices" />
       </div>
 
-      {!admin && (
-        <Card title="To do" actions={<span className="muted">{todo.length} item(s) need your input</span>}>
-          {todo.length === 0 ? (
-            <Empty>All items are up to date. Thank you!</Empty>
-          ) : (
-            <>
-              <p className="muted small pad">
-                Confirm new orders, give an expected ready date for items in production, and update items that are past their expected date.
-              </p>
-              <ItemsTable items={todo} onUpdate={(i) => setDialog([i.id])} />
-            </>
-          )}
-        </Card>
-      )}
-
-      {readyNoShipment.length > 0 && (
-        <Card
-          title="Ready for shipment"
-          actions={
-            <Link className="btn small" to="/shipments/new">
-              Put in a shipment
-            </Link>
-          }
-        >
-          <ItemsTable items={readyNoShipment} />
-        </Card>
-      )}
-
-      {admin && (
-        <Card title="Late items" actions={<span className="muted">Expected ready date has passed</span>}>
-          {late.length === 0 ? <Empty>Nothing late right now.</Empty> : <ItemsTable items={late} />}
-        </Card>
-      )}
+      <Card
+        title="Needs attention"
+        actions={<span className="section-note">{admin ? 'Awaiting confirmation or past the expected ready date' : 'Confirm new orders and keep expected dates up to date'}</span>}
+      >
+        {attention.length === 0 ? <Empty>Everything is up to date.</Empty> : <ItemsTable items={attention} onUpdate={admin ? undefined : (i) => setDialog([i.id])} />}
+      </Card>
 
       <div className="two-col">
+        <Card title="By status">
+          <ul className="compact-list">
+            {statusRows.map(([s, n]) => (
+              <li key={s}>
+                <Link to={`/items?status=${s}`}>{STATUS_LABEL[s]}</Link>
+                <span className="count">{n}</span>
+              </li>
+            ))}
+          </ul>
+          {readyNoShipment.length > 0 && (
+            <p className="pad section-note">
+              {readyNoShipment.length} ready item(s) are not in a shipment yet. <Link to="/shipments/new">Create shipment</Link>
+            </p>
+          )}
+        </Card>
         <Card title="Shipments on the way">
           {inTransit.length === 0 ? (
             <Empty>No shipments in transit.</Empty>
           ) : (
-            <ul className="list">
+            <ul className="compact-list">
               {inTransit.map((s) => (
                 <li key={s.id}>
-                  <Link to={`/shipments/${s.id}`}>
-                    <strong>{s.reference}</strong>
-                  </Link>{' '}
-                  <ShipmentBadge status={s.status} />
-                  <div className="muted small">
-                    {admin && supplierName(s.supplierId) + ' · '}
-                    {METHOD_LABEL[s.method]} · {db.items.filter((i) => i.shipmentId === s.id).length} item(s) · ETA {fmtDate(s.etaDate)}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-        <Card title="Latest updates">
-          {db.events.length === 0 ? (
-            <Empty>No activity yet.</Empty>
-          ) : (
-            <ul className="list">
-              {db.events.slice(0, 12).map((e) => (
-                <li key={e.id}>
-                  <EventLink e={e} /> <span className="muted small">— {userName(e.userId)}, {fmtDateTime(e.at)}</span>
+                  <span>
+                    <Link to={`/shipments/${s.id}`}>{s.reference}</Link>
+                    <span className="muted small">
+                      {' · '}
+                      {admin && supplierName(s.supplierId) + ' · '}
+                      {METHOD_LABEL[s.method]} · {db.items.filter((i) => i.shipmentId === s.id).length} item(s)
+                    </span>
+                  </span>
+                  <span className="muted small nowrap">ETA {fmtDate(s.etaDate)}</span>
                 </li>
               ))}
             </ul>
@@ -129,6 +106,23 @@ export default function Dashboard() {
       </div>
 
       {admin && <SupplierSummary />}
+
+      <Card title="Latest updates">
+        {db.events.length === 0 ? (
+          <Empty>No activity yet.</Empty>
+        ) : (
+          <ul className="compact-list">
+            {db.events.slice(0, 8).map((e) => (
+              <li key={e.id}>
+                <EventLink e={e} />
+                <span className="muted small nowrap">
+                  {userName(e.userId)} · {fmtDateTime(e.at)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
 
       {dialog && <StatusDialog ids={dialog} onClose={() => setDialog(null)} />}
     </>
