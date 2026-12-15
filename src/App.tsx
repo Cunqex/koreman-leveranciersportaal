@@ -1,4 +1,4 @@
-import { HashRouter, NavLink, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { HashRouter, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { api, useData } from './data/store'
 import { Toasts } from './components/ui'
@@ -70,7 +70,17 @@ export default function App() {
 function Shell({ children }: { children: ReactNode }) {
   const { me, supplierName } = useData()
   const nav = useNavigate()
+  const loc = useLocation()
   const [q, setQ] = useState('')
+  const parts = loc.pathname.split('/').filter(Boolean)
+  const showBack = parts.length >= 2
+  const parent = '/' + parts.slice(0, parts.length - 1).join('/')
+  const BACK_LABEL: Record<string, string> = { items: admin_label(me?.role), orders: 'Orders', shipments: 'Shipments', invoices: 'Invoices' }
+  function goBack() {
+    // go back in history when we came from inside the portal (keeps filters), otherwise to the parent list
+    if ((window.history.state?.idx ?? 0) > 0) nav(-1)
+    else nav(parent)
+  }
   const [open, setOpen] = useState(false)
   if (!me) return null
   const admin = me.role === 'admin'
@@ -120,6 +130,11 @@ function Shell({ children }: { children: ReactNode }) {
           <button className="btn ghost menu-btn" onClick={() => setOpen(!open)} aria-label="Menu">
             ☰
           </button>
+          {showBack && (
+            <button className="btn back-btn" onClick={goBack}>
+              {(window.history.state?.idx ?? 0) > 0 ? '← Back' : `← ${BACK_LABEL[parts[0]] ?? 'Back'}`}
+            </button>
+          )}
           <form onSubmit={search} className="search">
             <input
               value={q}
@@ -133,4 +148,8 @@ function Shell({ children }: { children: ReactNode }) {
       </div>
     </div>
   )
+}
+
+function admin_label(role?: string) {
+  return role === 'admin' ? 'Rug tracker' : 'My items'
 }
