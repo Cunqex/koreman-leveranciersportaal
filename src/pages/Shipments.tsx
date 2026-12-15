@@ -1,10 +1,15 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useData } from '../data/store'
 import { Card, Empty, PageHeader, ShipmentBadge } from '../components/ui'
 import { METHOD_LABEL, fmtDate } from '../lib/format'
 
 export default function Shipments() {
   const { me, db, supplierName } = useData()
+  const nav = useNavigate()
+  const rowGo = (e: React.MouseEvent, to: string) => {
+    if ((e.target as HTMLElement).closest('a,button,input,label,select')) return
+    nav(to)
+  }
   const admin = me?.role === 'admin'
   const rows = [...db.shipments].sort((a, b) => {
     const order = { preparing: 0, shipped: 1, arrived: 2 }
@@ -44,7 +49,7 @@ export default function Shipments() {
                 {rows.map((s) => {
                   const items = db.items.filter((i) => i.shipmentId === s.id)
                   return (
-                    <tr key={s.id}>
+                    <tr key={s.id} className="click" onClick={(e) => rowGo(e, `/shipments/${s.id}`)}>
                       <td>
                         <Link to={`/shipments/${s.id}`}>
                           <strong>{s.reference}</strong>

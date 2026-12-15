@@ -3,6 +3,7 @@ import type { ItemStatus } from '../types'
 import { api, useData } from '../data/store'
 import { ADMIN_SETTABLE, STATUS_HINT, STATUS_LABEL, SUPPLIER_SETTABLE, today } from '../lib/format'
 import { Field, Modal, useAction } from './ui'
+import { compressImage } from '../lib/image'
 
 /** Dialog to change the status (and dates) of one or more items. */
 export function StatusDialog({
@@ -21,12 +22,19 @@ export function StatusDialog({
   const [date, setDate] = useState(today())
   const [expected, setExpected] = useState(first?.expectedReadyDate ?? '')
   const [note, setNote] = useState('')
+  const [files, setFiles] = useState<File[]>([])
   const { busy, run } = useAction()
 
   async function submit(e: FormEvent) {
     e.preventDefault()
     const ok = await run(
-      () => api.setItemStatus(ids, status, { date, expectedReadyDate: expected || undefined, note: note.trim() || undefined }),
+      async () => {
+        await api.setItemStatus(ids, status, { date, expectedReadyDate: expected || undefined, note: note.trim() || undefined })
+        if (files.length) {
+          const urls = await Promise.all(files.map((f) => compressImage(f)))
+          for (const id of ids) await api.addPhotos(id, urls)
+        }
+      },
       `${ids.length} item${ids.length > 1 ? 's' : ''} updated`,
     )
     if (ok !== undefined) onClose(true)
@@ -57,6 +65,9 @@ export function StatusDialog({
         </div>
         <Field label="Note (optional)" hint="Visible to Koreman, e.g. reason for delay">
           <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+        </Field>
+        <Field label="Photos (optional)" hint={ids.length > 1 ? 'Added to every selected item' : 'E.g. the rug on the loom or finished'}>
+          <input type="file" accept="image/*" multiple onChange={(e) => setFiles([...(e.target.files ?? [])])} />
         </Field>
         <div className="actions end">
           <button type="button" className="btn" onClick={() => onClose(false)}>

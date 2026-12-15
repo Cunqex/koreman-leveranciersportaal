@@ -38,6 +38,10 @@ Data is stored in the browser (`localStorage`) through `src/data/store.ts`. This
 
 This is meant for testing the screens and flows. Real use by suppliers needs the Supabase step below.
 
+## Photos
+
+Suppliers (and Koreman) can add photos per rug/sample on the item page or while updating the status. In local mode photos are shrunk to ~1000 px JPEG and stored in the browser (a few MB limit); with Supabase they should go to Supabase Storage.
+
 ## Switching to Supabase
 
 1. Create a Supabase project and run `supabase/schema.sql` in the SQL editor.

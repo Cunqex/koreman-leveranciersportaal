@@ -4,6 +4,7 @@ import { api, useData } from '../data/store'
 import { Card, Empty, Field, PageHeader, StatusBadge, useAction } from '../components/ui'
 import { StatusDialog } from '../components/StatusDialog'
 import { ItemEditor, type ItemDraft } from '../components/ItemEditor'
+import { PhotoGallery, PhotoUpload } from '../components/Photos'
 import { KIND_LABEL, areaM2, fmtDate, fmtDateTime, isLate, itemAmount, itemTitle, money, sizeLabel } from '../lib/format'
 
 export default function ItemDetail() {
@@ -83,6 +84,10 @@ export default function ItemDetail() {
         )}
       </Card>
 
+      <Card title={`Photos${item.photos?.length ? ` (${item.photos.length})` : ''}`} actions={<PhotoUpload item={item} />}>
+        <PhotoGallery item={item} />
+      </Card>
+
       {editing ? (
         <Card title="Edit item">
           <form
@@ -160,6 +165,7 @@ export default function ItemDetail() {
             </dl>
           </Card>
           <Card title="Notes">
+            <div className="card-body">
             {item.koremanNote && (
               <div className="alert info">
                 <strong>Koreman instructions:</strong> {item.koremanNote}
@@ -193,6 +199,7 @@ export default function ItemDetail() {
                 </div>
               </form>
             )}
+            </div>
           </Card>
         </div>
       )}

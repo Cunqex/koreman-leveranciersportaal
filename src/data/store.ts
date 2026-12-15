@@ -32,7 +32,16 @@ const listeners = new Set<() => void>()
 let snapshotVersion = 0
 
 function persist() {
-  localStorage.setItem(DB_KEY, JSON.stringify(db))
+  try {
+    localStorage.setItem(DB_KEY, JSON.stringify(db))
+  } catch (e) {
+    // roll back to the last saved state so memory and storage stay in sync
+    const raw = localStorage.getItem(DB_KEY)
+    if (raw) db = JSON.parse(raw)
+    if (e instanceof DOMException && e.name === 'QuotaExceededError')
+      throw new Error('Browser storage is full (local mode). Remove some photos or old demo data; this limit disappears once Supabase is connected.')
+    throw e
+  }
   snapshotVersion++
   listeners.forEach((l) => l())
 }
@@ -407,6 +416,29 @@ export const api = {
       it.updatedAt = new Date().toISOString()
       log('item', it.id, it.supplierId, `Expected ready date → ${fmtDate(date)}${note ? ' · ' + note : ''}`)
     }
+    persist()
+  },
+
+  async addPhotos(itemId: string, urls: string[], caption?: string) {
+    const it = must().items.find((x) => x.id === itemId)
+    if (!it) throw new Error('Item not found')
+    const u = requireSupplierAccess(it.supplierId)
+    const at = new Date().toISOString()
+    it.photos = [...(it.photos ?? []), ...urls.map((url) => ({ id: randomId('ph_'), url, at, by: u.id, caption }))]
+    it.updatedAt = at
+    log('item', it.id, it.supplierId, `${urls.length} photo(s) added${caption ? ' · ' + caption : ''}`)
+    persist()
+  },
+
+  async removePhoto(itemId: string, photoId: string) {
+    const it = must().items.find((x) => x.id === itemId)
+    if (!it) return
+    const u = requireSupplierAccess(it.supplierId)
+    const ph = it.photos?.find((p) => p.id === photoId)
+    if (!ph) return
+    if (u.role === 'supplier' && ph.by !== u.id) throw new Error('You can only remove your own photos')
+    it.photos = it.photos!.filter((p) => p.id !== photoId)
+    log('item', it.id, it.supplierId, 'Photo removed')
     persist()
   },
 

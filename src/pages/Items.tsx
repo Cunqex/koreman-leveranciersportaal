@@ -4,6 +4,7 @@ import { useData } from '../data/store'
 import { Card, Empty, PageHeader } from '../components/ui'
 import { ItemsTable } from '../components/ItemsTable'
 import { StatusDialog } from '../components/StatusDialog'
+import { ItemGrid } from '../components/ItemCard'
 import { ITEM_STATUSES, KIND_LABEL, OPEN_STATUSES, STATUS_LABEL, isLate } from '../lib/format'
 import type { ItemKind, ItemStatus } from '../types'
 
@@ -13,6 +14,14 @@ export default function Items() {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [dialog, setDialog] = useState<string[] | null>(null)
   const admin = me?.role === 'admin'
+  const [view, setView] = useState<'cards' | 'list'>(() => (localStorage.getItem('koreman-view') as 'cards' | 'list') || 'cards')
+  const toggle = (id: string) =>
+    setSelected((s) => {
+      const n = new Set(s)
+      if (n.has(id)) n.delete(id)
+      else n.add(id)
+      return n
+    })
 
   const q = params.get('q') ?? ''
   const status = params.get('status') ?? 'open'
@@ -105,6 +114,22 @@ export default function Items() {
           <label className="checkbox">
             <input type="checkbox" checked={late} onChange={(e) => set('late', e.target.checked ? '1' : '')} /> Only late
           </label>
+          <span className="spacer" />
+          <div className="segmented">
+            {(['cards', 'list'] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                className={view === v ? 'active' : ''}
+                onClick={() => {
+                  setView(v)
+                  localStorage.setItem('koreman-view', v)
+                }}
+              >
+                {v === 'cards' ? 'Cards' : 'List'}
+              </button>
+            ))}
+          </div>
         </div>
 
         {sel.length > 0 && (
@@ -132,18 +157,13 @@ export default function Items() {
               'No items match these filters.'
             )}
           </Empty>
+        ) : view === 'cards' ? (
+          <ItemGrid items={filtered} selected={selected} onToggle={toggle} />
         ) : (
           <ItemsTable
             items={filtered}
             selected={selected}
-            onToggle={(id) =>
-              setSelected((s) => {
-                const n = new Set(s)
-                if (n.has(id)) n.delete(id)
-                else n.add(id)
-                return n
-              })
-            }
+            onToggle={toggle}
             onToggleAll={(ids, on) =>
               setSelected((s) => {
                 const n = new Set(s)

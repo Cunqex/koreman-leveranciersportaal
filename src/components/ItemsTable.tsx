@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import type { Item } from '../types'
 import { useData } from '../data/store'
 import { KIND_LABEL, fmtDate, isLate, itemTitle, sizeLabel } from '../lib/format'
@@ -22,6 +22,11 @@ export function ItemsTable({
   extra?: (item: Item) => React.ReactNode
 }) {
   const { me, db, supplierName } = useData()
+  const nav = useNavigate()
+  const rowGo = (e: React.MouseEvent, to: string) => {
+    if ((e.target as HTMLElement).closest('a,button,input,label,select')) return
+    nav(to)
+  }
   const admin = me?.role === 'admin'
   const orderNo = (id: string) => db.orders.find((o) => o.id === id)?.number ?? '—'
   const shipmentRef = (id?: string | null) => db.shipments.find((s) => s.id === id)
@@ -54,7 +59,7 @@ export function ItemsTable({
             const sh = shipmentRef(it.shipmentId)
             const late = isLate(it)
             return (
-              <tr key={it.id} className={selected?.has(it.id) ? 'selected' : ''}>
+              <tr key={it.id} className={`click ${selected?.has(it.id) ? 'selected' : ''}`} onClick={(e) => rowGo(e, `/items/${it.id}`)}>
                 {selected && (
                   <td className="check">
                     <input type="checkbox" checked={selected.has(it.id)} onChange={() => onToggle?.(it.id)} aria-label="Select" />

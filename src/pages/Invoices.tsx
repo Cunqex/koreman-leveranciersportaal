@@ -1,11 +1,16 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useData } from '../data/store'
 import { Card, Empty, InvoiceBadge, PageHeader, Stat } from '../components/ui'
 import { fmtDate, invoiceBalance, invoicePaid, invoiceState, invoiceTotal, itemAmount, money } from '../lib/format'
 
 export default function Invoices() {
   const { me, db, supplierName } = useData()
+  const nav = useNavigate()
+  const rowGo = (e: React.MouseEvent, to: string) => {
+    if ((e.target as HTMLElement).closest('a,button,input,label,select')) return
+    nav(to)
+  }
   const [showPaid, setShowPaid] = useState(false)
   const admin = me?.role === 'admin'
 
@@ -75,7 +80,7 @@ export default function Invoices() {
               </thead>
               <tbody>
                 {rows.map((i) => (
-                  <tr key={i.id}>
+                  <tr key={i.id} className="click" onClick={(e) => rowGo(e, `/invoices/${i.id}`)}>
                     <td>
                       <Link to={`/invoices/${i.id}`}>
                         <strong>{i.number}</strong>

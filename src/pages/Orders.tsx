@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useData } from '../data/store'
 import { Card, Empty, PageHeader } from '../components/ui'
-import { ITEM_STATUSES, STATUS_LABEL, fmtDate } from '../lib/format'
+import { ITEM_STATUSES, STATUS_LABEL } from '../lib/format'
+import { OrderCard } from '../components/ItemCard'
 
 export default function Orders() {
   const { me, db, supplierName } = useData()
@@ -47,38 +48,10 @@ export default function Orders() {
         {rows.length === 0 ? (
           <Empty>{admin ? 'No orders yet. Create the first one with “New order”.' : 'No open orders.'}</Empty>
         ) : (
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Order</th>
-                  {admin && <th>Supplier</th>}
-                  <th>Order date</th>
-                  <th>Required by</th>
-                  <th className="num">Items</th>
-                  <th>Progress</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(({ o, items }) => (
-                  <tr key={o.id}>
-                    <td>
-                      <Link to={`/orders/${o.id}`}>
-                        <strong>{o.number}</strong>
-                      </Link>
-                      {o.notes && <div className="muted small">{o.notes}</div>}
-                    </td>
-                    {admin && <td>{supplierName(o.supplierId)}</td>}
-                    <td className="nowrap">{fmtDate(o.orderDate)}</td>
-                    <td className="nowrap">{fmtDate(o.requiredBy)}</td>
-                    <td className="num">{items.length}</td>
-                    <td>
-                      <ProgressBar statuses={items.map((i) => i.status)} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="card-grid">
+            {rows.map(({ o }) => (
+              <OrderCard key={o.id} order={o} />
+            ))}
           </div>
         )}
       </Card>

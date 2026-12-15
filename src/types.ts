@@ -79,7 +79,16 @@ export interface Item {
   packageNo?: string
   netWeightKg?: number
   grossWeightKg?: number
+  photos?: Photo[]
   updatedAt: string
+}
+
+export interface Photo {
+  id: string
+  url: string // data URL locally; Supabase Storage URL later
+  at: string
+  by: string
+  caption?: string
 }
 
 export type ShipmentStatus = 'preparing' | 'shipped' | 'arrived'
