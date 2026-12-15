@@ -1,0 +1,216 @@
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { api, useData } from '../data/store'
+import { Card, Empty, Field, PageHeader, StatusBadge, useAction } from '../components/ui'
+import { StatusDialog } from '../components/StatusDialog'
+import { ItemEditor, type ItemDraft } from '../components/ItemEditor'
+import { KIND_LABEL, areaM2, fmtDate, fmtDateTime, isLate, itemAmount, itemTitle, money, sizeLabel } from '../lib/format'
+
+export default function ItemDetail() {
+  const { id } = useParams()
+  const { me, db, supplierName, userName } = useData()
+  const nav = useNavigate()
+  const [dialog, setDialog] = useState(false)
+  const [editing, setEditing] = useState<ItemDraft | null>(null)
+  const [note, setNote] = useState<string | null>(null)
+  const { busy, run } = useAction()
+  const item = db.items.find((i) => i.id === id)
+  if (!item || !me) return <Empty>Item not found.</Empty>
+  const admin = me.role === 'admin'
+  const order = db.orders.find((o) => o.id === item.orderId)
+  const shipment = db.shipments.find((s) => s.id === item.shipmentId)
+  const supplier = db.suppliers.find((s) => s.id === item.supplierId)
+  const currency = supplier?.currency ?? 'EUR'
+  const events = db.events.filter((e) => e.entity === 'item' && e.entityId === item.id)
+  const invoiceLines = db.invoices.flatMap((inv) => inv.lines.filter((l) => l.itemId === item.id).map(() => inv))
+  const canUpdate = item.status !== 'cancelled' && (admin || !['shipped', 'delivered'].includes(item.status))
+
+  const steps: [string, string | undefined, boolean][] = [
+    ['Ordered', order?.orderDate, true],
+    ['Confirmed', item.confirmedDate, !!item.confirmedDate],
+    ['Production started', item.productionStartDate, !!item.productionStartDate],
+    ['Ready', item.readyDate, !!item.readyDate],
+    ['Shipped', shipment?.departureDate, !!shipment && shipment.status !== 'preparing'],
+    ['Arrived', shipment?.arrivedDate, shipment?.status === 'arrived'],
+  ]
+
+  return (
+    <>
+      <PageHeader
+        title={
+          <>
+            {itemTitle(item) || 'Unnamed item'} <StatusBadge status={item.status} />
+          </>
+        }
+        subtitle={
+          <>
+            <Link to={`/orders/${item.orderId}`}>{order?.number}</Link> line {item.lineNo}
+            {admin && ` · ${supplierName(item.supplierId)}`}
+            {item.customerReference && ` · for ${item.customerReference}`}
+          </>
+        }
+        actions={
+          <>
+            {canUpdate && (
+              <button className="btn primary" onClick={() => setDialog(true)}>
+                Update status
+              </button>
+            )}
+            {admin && !editing && (
+              <button className="btn" onClick={() => setEditing({ ...item })}>
+                Edit details
+              </button>
+            )}
+          </>
+        }
+      />
+
+      <Card title="Progress">
+        <ol className="timeline">
+          {steps.map(([label, date, done]) => (
+            <li key={label} className={done ? 'done' : ''}>
+              <span className="dot" />
+              <strong>{label}</strong>
+              <span className="muted small">{done ? fmtDate(date) : '—'}</span>
+            </li>
+          ))}
+        </ol>
+        {item.expectedReadyDate && !item.readyDate && (
+          <p className={`pad ${isLate(item) ? 'late' : ''}`}>
+            Expected ready: <strong>{fmtDate(item.expectedReadyDate)}</strong>
+            {isLate(item) && ' — this date has passed'}
+          </p>
+        )}
+      </Card>
+
+      {editing ? (
+        <Card title="Edit item">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault()
+              const ok = await run(() => api.updateItem(item.id, editing), 'Item saved')
+              if (ok !== undefined) setEditing(null)
+            }}
+          >
+            <ItemEditor value={editing} onChange={setEditing} currency={currency} />
+            <div className="actions end">
+              <button
+                type="button"
+                className="btn danger ghost"
+                onClick={async () => {
+                  if (!confirm('Delete this item?')) return
+                  const ok = await run(() => api.deleteItem(item.id), 'Item deleted')
+                  if (ok !== undefined) nav(`/orders/${item.orderId}`)
+                }}
+              >
+                Delete item
+              </button>
+              <span className="spacer" />
+              <button type="button" className="btn" onClick={() => setEditing(null)}>
+                Cancel
+              </button>
+              <button className="btn primary" disabled={busy}>
+                Save
+              </button>
+            </div>
+          </form>
+        </Card>
+      ) : (
+        <div className="two-col">
+          <Card title="Details">
+            <dl className="dl">
+              <dt>Type</dt>
+              <dd>{KIND_LABEL[item.kind]}</dd>
+              <dt>Design</dt>
+              <dd>{item.design}</dd>
+              <dt>Quality</dt>
+              <dd>{item.quality ?? '—'}</dd>
+              <dt>Colour</dt>
+              <dd>{item.color ?? '—'}</dd>
+              <dt>Size</dt>
+              <dd>
+                {sizeLabel(item)} {areaM2(item) > 0 && <span className="muted">({areaM2(item)} m²)</span>}
+              </dd>
+              <dt>Quantity</dt>
+              <dd>{item.quantity}</dd>
+              <dt>Price</dt>
+              <dd>
+                {item.unitPrice != null ? (
+                  <>
+                    {money(item.unitPrice, currency)} per {item.pricingUnit === 'm2' ? 'm²' : 'piece'} · total {money(itemAmount(item), currency)}
+                  </>
+                ) : (
+                  '—'
+                )}
+              </dd>
+              <dt>Customer ref.</dt>
+              <dd>{item.customerReference ?? '—'}</dd>
+              <dt>Shipment</dt>
+              <dd>{shipment ? <Link to={`/shipments/${shipment.id}`}>{shipment.reference}</Link> : '—'}</dd>
+              <dt>Invoice</dt>
+              <dd>
+                {invoiceLines.length
+                  ? invoiceLines.map((inv) => (
+                      <Link key={inv.id} to={`/invoices/${inv.id}`}>
+                        {inv.number}{' '}
+                      </Link>
+                    ))
+                  : '—'}
+              </dd>
+            </dl>
+          </Card>
+          <Card title="Notes">
+            {item.koremanNote && (
+              <div className="alert info">
+                <strong>Koreman instructions:</strong> {item.koremanNote}
+              </div>
+            )}
+            {note === null ? (
+              <>
+                <p>{item.supplierNote ? <>💬 {item.supplierNote}</> : <span className="muted">No note from the supplier.</span>}</p>
+                <button className="btn small" onClick={() => setNote(item.supplierNote ?? '')}>
+                  {admin ? 'Edit supplier note' : 'Add / edit note'}
+                </button>
+              </>
+            ) : (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault()
+                  const ok = await run(() => api.updateItem(item.id, { supplierNote: note || undefined }), 'Note saved')
+                  if (ok !== undefined) setNote(null)
+                }}
+              >
+                <Field label="Supplier note">
+                  <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} autoFocus />
+                </Field>
+                <div className="actions end">
+                  <button type="button" className="btn" onClick={() => setNote(null)}>
+                    Cancel
+                  </button>
+                  <button className="btn primary" disabled={busy}>
+                    Save note
+                  </button>
+                </div>
+              </form>
+            )}
+          </Card>
+        </div>
+      )}
+
+      <Card title="History">
+        {events.length === 0 ? (
+          <Empty>No changes recorded yet.</Empty>
+        ) : (
+          <ul className="list">
+            {events.map((e) => (
+              <li key={e.id}>
+                {e.text} <span className="muted small">— {userName(e.userId)}, {fmtDateTime(e.at)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+      {dialog && <StatusDialog ids={[item.id]} onClose={() => setDialog(false)} />}
+    </>
+  )
+}
