@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { api } from '../data/store'
+import { LangSwitch } from '../components/ui'
 
 export default function Login() {
   const [username, setUsername] = useState('')
@@ -31,6 +32,7 @@ export default function Login() {
             <div className="brand-sub">Supplier Portal</div>
           </div>
         </div>
+        <LangSwitch />
         <p className="muted">Log in to update order status, shipments and invoices.</p>
         <label className="field">
           <span>Username</span>

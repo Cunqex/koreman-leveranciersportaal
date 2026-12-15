@@ -290,3 +290,11 @@ a.stat:hover { text-decoration: none; box-shadow: var(--shadow-pop); }
 .file-row { align-items: center; }
 .content > .alert.error { margin-bottom: 16px; }
 .compact-list li { align-items: center; }
+.lang-hi body, .lang-hi input, .lang-hi button, .lang-hi select, .lang-hi textarea { font-family: Inter, 'Noto Sans Devanagari', ui-sans-serif, system-ui, sans-serif; }
+.lang-switch { display: inline-flex; border-radius: 999px; padding: 3px; background: var(--navy-50); border: 1px solid var(--line); align-self: center; }
+.lang-switch button { border: 0; background: none; font: inherit; font-size: 13px; padding: 5px 14px; border-radius: 999px; cursor: pointer; color: var(--navy-600); }
+.lang-switch button.active { background: var(--navy-950); color: #fff; }
+.sidebar-lang { padding: 8px 16px; }
+.sidebar .lang-switch { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .12); }
+.sidebar .lang-switch button { color: rgb(255 255 255 / .7); }
+.sidebar .lang-switch button.active { background: #fff; color: var(--navy-950); }

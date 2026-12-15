@@ -1,7 +1,7 @@
 import { HashRouter, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { api, useData } from './data/store'
-import { Toasts } from './components/ui'
+import { LangSwitch, Toasts } from './components/ui'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Items from './pages/Items'
@@ -115,6 +115,9 @@ function Shell({ children }: { children: ReactNode }) {
             </NavLink>
           ))}
         </nav>
+        <div className="sidebar-lang">
+          <LangSwitch />
+        </div>
         <div className="sidebar-foot">
           <div className="who">
             <strong>{me.name}</strong>

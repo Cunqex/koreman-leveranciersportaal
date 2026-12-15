@@ -1,6 +1,22 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { Item, ItemStatus, ShipmentStatus } from '../types'
+import { getLang, setLang } from '../i18n'
 import { INVOICE_STATE_LABEL, SHIPMENT_STATUS_LABEL, STATUS_HINT, STATUS_LABEL, type InvoiceState } from '../lib/format'
+
+/** English / Hindi switch. */
+export function LangSwitch() {
+  const lang = getLang()
+  return (
+    <div className="lang-switch" data-notranslate>
+      <button type="button" className={lang === 'en' ? 'active' : ''} onClick={() => lang !== 'en' && setLang('en')}>
+        English
+      </button>
+      <button type="button" className={lang === 'hi' ? 'active' : ''} onClick={() => lang !== 'hi' && setLang('hi')}>
+        हिन्दी
+      </button>
+    </div>
+  )
+}
 
 export function StatusBadge({ status }: { status: ItemStatus }) {
   return (
@@ -126,7 +142,8 @@ export function useAction() {
     try {
       const r = await fn()
       if (okText) toast(okText)
-      return r
+      // void actions report success as `true`, so callers can test `!== undefined`
+      return (r === undefined ? true : r) as T
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e), 'error')
       return undefined
