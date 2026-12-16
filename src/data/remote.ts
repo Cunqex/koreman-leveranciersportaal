@@ -94,6 +94,11 @@ function photoUrl(pad: string): string {
 
 function setDb(next: Database) {
   for (const it of next.items) {
+    // some stock-system articles have their size in millimetres
+    if ((it.widthCm ?? 0) > 1000 || (it.lengthCm ?? 0) > 1000) {
+      if (it.widthCm) it.widthCm = Math.round(it.widthCm / 10)
+      if (it.lengthCm) it.lengthCm = Math.round(it.lengthCm / 10)
+    }
     if (it.photos) it.photos = it.photos.map((p) => (p.url.startsWith('pad:') ? { ...p, url: photoUrl(p.url.slice(4)) } : p))
   }
   db = next

@@ -1,7 +1,8 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, useData } from '../data/store'
-import { Card, Empty, Field, PageHeader, StatusBadge, useAction } from '../components/ui'
+import { Card, Empty, Field, PageHeader, useAction } from '../components/ui'
+import { ItemThumb, ItemsTable } from '../components/ItemsTable'
 import { addDays, areaM2, itemTitle, money, sizeLabel, today } from '../lib/format'
 import type { InvoiceLine, Item } from '../types'
 
@@ -11,7 +12,7 @@ function lineFromItem(i: Item): InvoiceLine {
   return {
     id: '',
     itemId: i.id,
-    description: `${itemTitle(i)} · ${sizeLabel(i)}${perM2 ? ` (${i.quantity > 1 ? i.quantity + ' × ' : ''}${area} m²)` : ''}${i.customerReference ? ` · ref ${i.customerReference}` : ''}`,
+    description: `${[itemTitle(i), i.composition].filter(Boolean).join(' · ')} · ${sizeLabel(i)}${perM2 ? ` (${i.quantity > 1 ? i.quantity + ' × ' : ''}${area} m²)` : ''}${i.customerReference ? ` · ref ${i.customerReference}` : ''}`,
     quantity: perM2 ? Math.round(area * i.quantity * 100) / 100 : i.quantity,
     unitPrice: i.unitPrice ?? 0,
   }
@@ -46,7 +47,7 @@ export default function InvoiceEdit() {
     if (fromShipment) return db.items.filter((i) => i.shipmentId === fromShipment.id && !invoicedIds.has(i.id)).map(lineFromItem)
     return []
   })
-  const [picking, setPicking] = useState(false)
+  const [picking, setPicking] = useState(!existing && !fromShipment)
 
   if (!me) return null
   if (existing && me.role === 'supplier' && existing.payments.length) return <Empty>This invoice already has payments and can only be changed by Koreman.</Empty>
@@ -130,7 +131,7 @@ export default function InvoiceEdit() {
         actions={
           <>
             <button type="button" className="btn small" onClick={() => setPicking(!picking)}>
-              + Add rugs / samples ({candidates.length})
+              {picking ? 'Hide list' : `+ Add rugs / samples (${candidates.length})`}
             </button>
             <button type="button" className="btn small ghost" onClick={() => setLines([...lines, { id: '', itemId: null, description: '', quantity: 1, unitPrice: 0 }])}>
               + Free line (freight, etc.)
@@ -143,25 +144,15 @@ export default function InvoiceEdit() {
             {candidates.length === 0 ? (
               <Empty>Everything for this supplier is already invoiced.</Empty>
             ) : (
-              <table className="table">
-                <tbody>
-                  {candidates.map((i) => (
-                    <tr key={i.id}>
-                      <td>{db.orders.find((o) => o.id === i.orderId)?.number}</td>
-                      <td>{itemTitle(i)}</td>
-                      <td>{sizeLabel(i)}</td>
-                      <td>
-                        <StatusBadge status={i.status} />
-                      </td>
-                      <td className="right">
-                        <button type="button" className="btn small" onClick={() => setLines([...lines, lineFromItem(i)])}>
-                          Add
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <ItemsTable
+                items={candidates}
+                onRowClick={(i) => setLines([...lines, lineFromItem(i)])}
+                extra={(i) => (
+                  <button type="button" className="btn small primary" onClick={() => setLines([...lines, lineFromItem(i)])}>
+                    + Add
+                  </button>
+                )}
+              />
             )}
           </div>
         )}
@@ -183,7 +174,10 @@ export default function InvoiceEdit() {
                 {lines.map((l, idx) => (
                   <tr key={idx}>
                     <td>
-                      <input className="cell wide" value={l.description} onChange={(e) => setLine(idx, { description: e.target.value })} required />
+                      <div className="item-cell">
+                        {l.itemId && db.items.find((i) => i.id === l.itemId) && <ItemThumb item={db.items.find((i) => i.id === l.itemId)!} size="s" />}
+                        <input className="cell wide" value={l.description} onChange={(e) => setLine(idx, { description: e.target.value })} required />
+                      </div>
                     </td>
                     <td className="num">
                       <input className="cell" inputMode="decimal" value={l.quantity} onChange={(e) => setLine(idx, { quantity: numVal(e.target.value) })} />
