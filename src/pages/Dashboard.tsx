@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useData } from '../data/store'
-import { Card, Empty, PageHeader, Stat, useAction } from '../components/ui'
+import { CadBadge, Card, Empty, PageHeader, Stat, useAction } from '../components/ui'
 import { api } from '../data/store'
 import { ItemsTable } from '../components/ItemsTable'
 import { StatusDialog } from '../components/StatusDialog'
@@ -18,7 +18,8 @@ export default function Dashboard() {
   const count = (f: (i: Item) => boolean) => items.filter(f).length
 
   const pendingApproval = items.filter((i) => i.approval === 'pending')
-  const awaiting = items.filter((i) => i.status === 'new' && i.approval !== 'pending')
+  const cadTodo = items.filter((i) => i.status !== 'cancelled' && (admin ? i.cad === 'pending' : i.cad === 'requested' || i.cad === 'rejected'))
+  const awaiting = items.filter((i) => i.status === 'new' && i.approval !== 'pending' && !i.preOrder)
   const late = items.filter(isLate)
   const readyNoShipment = items.filter((i) => i.status === 'ready' && !i.shipmentId)
   const noDate = items.filter((i) => ['confirmed', 'in_production'].includes(i.status) && !i.expectedReadyDate)
@@ -103,6 +104,31 @@ export default function Dashboard() {
                 ) : (
                   <span className="badge st-new">Awaiting approval</span>
                 )}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {cadTodo.length > 0 && (
+        <Card title={admin ? `CADs to approve (${cadTodo.length})` : `CADs Koreman is waiting for (${cadTodo.length})`}>
+          <ul className="compact-list">
+            {cadTodo.map((i) => (
+              <li key={i.id}>
+                <span>
+                  <Link to={`/items/${i.id}`}>{[i.design, i.quality, i.color].filter(Boolean).join(' · ')}</Link>
+                  <span className="muted small">
+                    {' · '}
+                    {db.orders.find((o) => o.id === i.orderId)?.number}
+                    {admin && ' · ' + supplierName(i.supplierId)}
+                  </span>
+                </span>
+                <span className="nowrap">
+                  <CadBadge state={i.cad!} />{' '}
+                  <Link className="btn small" to={`/items/${i.id}`}>
+                    {admin ? 'Review' : 'Upload CAD'}
+                  </Link>
+                </span>
               </li>
             ))}
           </ul>

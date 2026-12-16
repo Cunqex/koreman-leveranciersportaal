@@ -4,7 +4,7 @@ import { api, useData } from '../data/store'
 import { Card, Empty, Field, ItemStatusBadge, PageHeader, useAction } from '../components/ui'
 import { StatusDialog } from '../components/StatusDialog'
 import { ItemEditor, type ItemDraft } from '../components/ItemEditor'
-import { PhotoGallery, PhotoUpload } from '../components/Photos'
+import { CadList, CadUpload, PhotoGallery, PhotoUpload } from '../components/Photos'
 import { KIND_LABEL, areaM2, fmtDate, fmtDateTime, isLate, itemAmount, itemTitle, money, sizeLabel } from '../lib/format'
 
 export default function ItemDetail() {
@@ -25,7 +25,10 @@ export default function ItemDetail() {
   const events = db.events.filter((e) => e.entity === 'item' && e.entityId === item.id)
   const invoiceLines = db.invoices.flatMap((inv) => inv.lines.filter((l) => l.itemId === item.id).map(() => inv))
   const pending = item.approval === 'pending'
-  const canUpdate = item.status !== 'cancelled' && (admin || (!['shipped', 'delivered'].includes(item.status) && !pending))
+  const canUpdate = !item.preOrder && item.status !== 'cancelled' && (admin || (!['shipped', 'delivered'].includes(item.status) && !pending))
+  const cads = (item.photos ?? []).filter((p) => p.kind === 'cad')
+  const photoCount = (item.photos?.length ?? 0) - cads.length
+  const specLines = (item.description ?? '').split('\n').filter((l) => l.trim())
   const canEditDetails = !item.managed && (admin || pending)
 
   const steps: [string, string | undefined, boolean][] = [
@@ -91,9 +94,13 @@ export default function ItemDetail() {
             : 'Waiting for Koreman to approve this item. You can still change the details and add photos.'}
         </div>
       )}
-      {item.managed && item.description && item.description !== item.design && (
-        <div className="alert info">
-          <strong>Purchase order line:</strong> {item.description}
+      {item.preOrder && (
+        <div className="alert warn">
+          {admin
+            ? 'This purchase order is not placed yet (concept in the stock system). The supplier can upload the CAD here; approve or reject it below. Place the order in the stock system when the CAD is approved.'
+            : item.cad === 'approved'
+              ? 'Koreman approved the CAD. Please wait for the official purchase order before you start production.'
+              : 'This order is not placed yet. Koreman first needs the CAD (design drawing). Please upload it below; Koreman will approve it or ask for changes.'}
         </div>
       )}
       {item.approval === 'rejected' && <div className="alert error">Rejected by Koreman{item.koremanNote ? `: ${item.koremanNote}` : '.'}</div>}
@@ -116,7 +123,13 @@ export default function ItemDetail() {
         )}
       </Card>
 
-      <Card title={`Photos${item.photos?.length ? ` (${item.photos.length})` : ''}`} actions={<PhotoUpload item={item} />}>
+      {(item.preOrder || cads.length > 0 || item.managed) && (
+        <Card title={`CAD / design drawing${cads.length ? ` (${cads.length})` : ''}`} actions={item.status !== 'cancelled' && <CadUpload item={item} />}>
+          <CadList item={item} />
+        </Card>
+      )}
+
+      <Card title={`Photos${photoCount ? ` (${photoCount})` : ''}`} actions={<PhotoUpload item={item} />}>
         <PhotoGallery item={item} />
       </Card>
 
@@ -156,6 +169,16 @@ export default function ItemDetail() {
         <div className="two-col">
           <Card title="Details">
             <dl className="dl">
+              {item.managed && specLines.length > 0 && (
+                <>
+                  <dt>Specification</dt>
+                  <dd className="spec">
+                    {specLines.map((l, i) => (
+                      <div key={i}>{l}</div>
+                    ))}
+                  </dd>
+                </>
+              )}
               <dt>Type</dt>
               <dd>{KIND_LABEL[item.kind]}</dd>
               <dt>Design</dt>
@@ -200,7 +223,7 @@ export default function ItemDetail() {
             <div className="card-body">
             {item.koremanNote && (
               <div className="alert info">
-                <strong>Koreman instructions:</strong> {item.koremanNote}
+                <strong>{item.managed && admin ? 'Internal note (not visible to the supplier):' : 'Koreman instructions:'}</strong> {item.koremanNote}
               </div>
             )}
             {note === null ? (

@@ -41,6 +41,8 @@ export interface Order {
   kind?: 'order' | 'proposal' // proposal = new design suggested by the supplier
   /** Purchase order made in the Koreman stock system: details are changed there, not in the portal. */
   managed?: boolean
+  /** Concept purchase order that Koreman forwarded to the portal: not placed yet, waiting for CADs. */
+  draft?: boolean
   createdBy: string
   createdAt: string
 }
@@ -91,9 +93,15 @@ export interface Item {
   photos?: Photo[]
   /** Items created by a supplier need Koreman's approval. Undefined = created by Koreman. */
   approval?: 'pending' | 'approved' | 'rejected'
+  /** Line of a purchase order that is not placed yet (Koreman waits for the CAD). */
+  preOrder?: boolean
+  /** State of the CAD (design drawing): requested by Koreman, waiting for approval, approved or rejected. */
+  cad?: CadState
   createdBy?: string
   updatedAt: string
 }
+
+export type CadState = 'requested' | 'pending' | 'approved' | 'rejected'
 
 export interface Photo {
   id: string
@@ -101,6 +109,10 @@ export interface Photo {
   at: string
   by: string
   caption?: string
+  /** 'cad' = design drawing that Koreman approves or rejects */
+  kind?: 'cad'
+  cadStatus?: 'pending' | 'approved' | 'rejected'
+  cadNote?: string
 }
 
 export type ShipmentStatus = 'preparing' | 'shipped' | 'arrived'

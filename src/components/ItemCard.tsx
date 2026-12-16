@@ -19,6 +19,7 @@ export function ItemCard({ item, selected, onToggle }: { item: Item; selected?: 
   const nav = useNavigate()
   const order = db.orders.find((o) => o.id === item.orderId)
   const photo = item.photos?.[item.photos.length - 1]
+  const specLine = item.managed ? [item.quality, item.color].filter(Boolean).join(' · ') : ''
   const late = isLate(item)
   const done = ['ready', 'shipped', 'delivered'].includes(item.status)
   const overlay = [KIND_LABEL[item.kind], me?.role === 'admin' ? supplierName(item.supplierId) : null].filter(Boolean).join(' · ')
@@ -45,7 +46,7 @@ export function ItemCard({ item, selected, onToggle }: { item: Item; selected?: 
         </div>
         <div className="tile-title" title={itemTitle(item)}>{itemTitle(item) || 'Unnamed item'}</div>
         <div className="tile-line">{[sizeLabel(item), item.quantity > 1 ? `${item.quantity} pcs` : null].filter(Boolean).join(' · ')}</div>
-        <div className="tile-line muted">{item.customerReference ? `Ref: ${item.customerReference}` : ' '}</div>
+        <div className="tile-line muted" title={specLine || undefined}>{item.customerReference ? `Ref: ${item.customerReference}` : specLine || ' '}</div>
       </div>
       <div className="tile-foot">
         <span className={`tile-date ${late ? 'late' : ''}`} title={done ? 'Ready' : late ? 'Was due' : 'Expected ready'}>
@@ -86,7 +87,7 @@ export function OrderCard({ order }: { order: Order }) {
             .map(([s, n]) => `${n} ${STATUS_LABEL[s as Item['status']].toLowerCase()}`)
             .join(' · ') || 'No items'}
         </span>
-        {items.some((i) => i.approval === 'pending') ? <span className="badge st-new">Awaiting approval</span> : allDone ? <span className="badge st-delivered">Completed</span> : late ? <span className="badge st-cancelled" style={{ textDecoration: 'none' }}>Late</span> : null}
+        {order.draft ? <span className="badge st-new">Not placed yet</span> : items.some((i) => i.approval === 'pending') ? <span className="badge st-new">Awaiting approval</span> : allDone ? <span className="badge st-delivered">Completed</span> : late ? <span className="badge st-cancelled" style={{ textDecoration: 'none' }}>Late</span> : null}
       </div>
     </div>
   )

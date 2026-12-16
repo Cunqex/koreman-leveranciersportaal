@@ -35,7 +35,24 @@ export function ItemStatusBadge({ item }: { item: Item }) {
       </span>
     )
   if (item.approval === 'rejected') return <span className="badge st-cancelled" style={{ textDecoration: 'none' }}>Rejected</span>
+  if (item.preOrder && item.cad) return <CadBadge state={item.cad} />
   return <StatusBadge status={item.status} />
+}
+
+const CAD_LABEL = { requested: 'CAD requested', pending: 'CAD awaiting approval', approved: 'CAD approved', rejected: 'New CAD needed' } as const
+const CAD_HINT = {
+  requested: 'Koreman asks for a CAD (design drawing) before the order is placed',
+  pending: 'The CAD is uploaded, Koreman still has to approve it',
+  approved: 'Koreman approved the CAD',
+  rejected: 'Koreman rejected the CAD, please upload a new one',
+} as const
+export function CadBadge({ state }: { state: keyof typeof CAD_LABEL }) {
+  const cls = state === 'approved' ? 'st-ready' : state === 'rejected' ? 'st-cancelled' : 'st-new'
+  return (
+    <span className={`badge ${cls}`} style={{ textDecoration: 'none' }} title={CAD_HINT[state]}>
+      {CAD_LABEL[state]}
+    </span>
+  )
 }
 
 export function ShipmentBadge({ status }: { status: ShipmentStatus }) {
