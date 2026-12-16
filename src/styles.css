@@ -301,3 +301,13 @@ a.stat:hover { text-decoration: none; box-shadow: var(--shadow-pop); }
 .sidebar .lang-switch { background: rgb(255 255 255 / .08); border-color: rgb(255 255 255 / .12); }
 .sidebar .lang-switch button { color: rgb(255 255 255 / .7); }
 .sidebar .lang-switch button.active { background: #fff; color: var(--navy-950); }
+
+/* CADs (design drawings) */
+.cad-list { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px 20px; }
+.cad-row { display: flex; gap: 14px; align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: #fff; }
+.cad-thumb { flex: none; width: 150px; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; background: var(--navy-50); display: block; }
+.cad-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.cad-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cad-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.dl dd.spec { white-space: normal; line-height: 1.45; }
+@media (max-width: 560px) { .cad-row { flex-direction: column; } .cad-thumb { width: 100%; } }

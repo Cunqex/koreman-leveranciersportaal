@@ -482,6 +482,33 @@ export const api = {
     persist()
   },
 
+  async addCad(itemId: string, urls: string[], caption?: string) {
+    const it = must().items.find((x) => x.id === itemId)
+    if (!it) throw new Error('Item not found')
+    const u = requireSupplierAccess(it.supplierId)
+    const at = new Date().toISOString()
+    const cadStatus = u.role === 'admin' ? ('approved' as const) : ('pending' as const)
+    it.photos = [...(it.photos ?? []), ...urls.map((url) => ({ id: randomId('ph_'), url, at, by: u.id, caption, kind: 'cad' as const, cadStatus }))]
+    it.cad = cadStatus
+    it.updatedAt = at
+    log('item', it.id, it.supplierId, `CAD uploaded${caption ? ' · ' + caption : ''}`)
+    persist()
+  },
+
+  async reviewCad(itemId: string, photoId: string, approve: boolean, note?: string) {
+    const it = must().items.find((x) => x.id === itemId)
+    const ph = it?.photos?.find((p) => p.id === photoId && p.kind === 'cad')
+    if (!it || !ph) throw new Error('CAD not found')
+    if (requireSupplierAccess(it.supplierId).role !== 'admin') throw new Error('Only Koreman can do this')
+    ph.cadStatus = approve ? 'approved' : 'rejected'
+    ph.cadNote = note
+    const cads = it.photos!.filter((p) => p.kind === 'cad')
+    it.cad = cads.some((p) => p.cadStatus === 'pending') ? 'pending' : cads[cads.length - 1].cadStatus
+    it.updatedAt = new Date().toISOString()
+    log('item', it.id, it.supplierId, `CAD ${approve ? 'approved' : 'rejected'} by Koreman${note ? ' · ' + note : ''}`)
+    persist()
+  },
+
   async removePhoto(itemId: string, photoId: string) {
     const it = must().items.find((x) => x.id === itemId)
     if (!it) return

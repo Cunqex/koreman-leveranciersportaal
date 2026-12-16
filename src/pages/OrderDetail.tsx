@@ -71,6 +71,13 @@ export default function OrderDetail() {
         }
       />
       {order.managed && admin && <div className="alert info">This purchase order comes from the stock system. Change its lines there; status updates from the supplier are written back to it.</div>}
+      {order.draft && (
+        <div className="alert warn">
+          {admin
+            ? 'Concept purchase order, forwarded to the portal: the supplier can upload CADs for you to approve. Place the order in the stock system when everything is approved.'
+            : 'This order is not placed yet. Koreman first needs the CAD of every item. Open an item to upload its CAD.'}
+        </div>
+      )}
       {order.notes && <div className="alert info">{order.notes}</div>}
 
       {!admin && pendingIds.length > 0 && <div className="alert warn">{pendingIds.length} item(s) are waiting for Koreman's approval. You can still edit them until they are approved.</div>}

@@ -100,8 +100,8 @@ function setDb(next: Database) {
   emit()
 }
 
-async function call(action: string, args: Record<string, unknown> = {}): Promise<{ id?: string; pad?: string } | null> {
-  const res = await rpc<{ db: Database; result: { id?: string; pad?: string } | null }>('lp_api', { p_token: token(), p_actie: action, p: args })
+async function call(action: string, args: Record<string, unknown> = {}, fn = 'lp_api'): Promise<{ id?: string; pad?: string } | null> {
+  const res = await rpc<{ db: Database; result: { id?: string; pad?: string } | null }>(fn, { p_token: token(), p_actie: action, p: args })
   setDb(res.db)
   return res.result
 }
@@ -310,6 +310,16 @@ export const api = {
 
   async removePhoto(itemId: string, photoId: string) {
     await call('removePhoto', { itemId, photoId })
+  },
+
+  async addCad(itemId: string, urls: string[], caption?: string) {
+    const paden: string[] = []
+    for (const u of urls) paden.push(await uploadPhoto(itemId, u))
+    await call('addCad', { itemId, paden, caption }, 'lp_cad')
+  },
+
+  async reviewCad(itemId: string, photoId: string, approve: boolean, note?: string) {
+    await call('reviewCad', { itemId, photoId, approve, note }, 'lp_cad')
   },
 
   async createShipment(data: Omit<Shipment, 'id' | 'createdAt' | 'createdBy' | 'status'>, itemIds: string[]): Promise<Shipment> {
