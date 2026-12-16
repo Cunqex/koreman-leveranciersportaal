@@ -2,16 +2,18 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, useData } from '../data/store'
 import { Card, Empty, Field, ItemStatusBadge, PageHeader, useAction } from '../components/ui'
-import { StatusDialog } from '../components/StatusDialog'
+import { DateDialog, StatusDialog } from '../components/StatusDialog'
+import { Messages } from '../components/Messages'
 import { ItemEditor, type ItemDraft } from '../components/ItemEditor'
 import { CadList, CadUpload, PhotoGallery, PhotoUpload } from '../components/Photos'
-import { KIND_LABEL, areaM2, fmtDate, fmtDateTime, isLate, itemAmount, itemTitle, money, sizeLabel } from '../lib/format'
+import { KIND_LABEL, areaM2, fmtDate, fmtDateTime, isLate, itemAmount, itemTitle, money, shapeLabel, sizeLabel } from '../lib/format'
 
 export default function ItemDetail() {
   const { id } = useParams()
   const { me, db, supplierName, userName } = useData()
   const nav = useNavigate()
   const [dialog, setDialog] = useState(false)
+  const [dateDialog, setDateDialog] = useState(false)
   const [editing, setEditing] = useState<ItemDraft | null>(null)
   const [note, setNote] = useState<string | null>(null)
   const { busy, run } = useAction()
@@ -121,6 +123,13 @@ export default function ItemDetail() {
             {isLate(item) && ' — this date has passed'}
           </p>
         )}
+        {canUpdate && !item.readyDate && ['confirmed', 'in_production', 'on_hold', 'new'].includes(item.status) && (
+          <p className="pad">
+            <button className="btn small" onClick={() => setDateDialog(true)}>
+              {item.expectedReadyDate ? 'Change expected date' : 'Set expected date'}
+            </button>
+          </p>
+        )}
       </Card>
 
       {(item.preOrder || cads.length > 0 || item.managed) && (
@@ -189,6 +198,8 @@ export default function ItemDetail() {
               <dd>{item.composition ?? '—'}</dd>
               <dt>Colour</dt>
               <dd>{item.color ?? '—'}</dd>
+              <dt>Shape</dt>
+              <dd>{shapeLabel(item) ?? '—'}</dd>
               <dt>Size</dt>
               <dd>
                 {sizeLabel(item)} {areaM2(item) > 0 && <span className="muted">({areaM2(item)} m²)</span>}
@@ -261,6 +272,12 @@ export default function ItemDetail() {
         </div>
       )}
 
+      <Card title={`Messages${item.messages?.length ? ` (${item.messages.length})` : ''}`}>
+        <div className="card-body">
+          <Messages item={item} />
+        </div>
+      </Card>
+
       <Card title="History">
         {events.length === 0 ? (
           <Empty>No changes recorded yet.</Empty>
@@ -275,6 +292,7 @@ export default function ItemDetail() {
         )}
       </Card>
       {dialog && <StatusDialog ids={[item.id]} onClose={() => setDialog(false)} />}
+      {dateDialog && <DateDialog item={item} onClose={() => setDateDialog(false)} />}
     </>
   )
 }

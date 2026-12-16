@@ -153,3 +153,15 @@ export function str(v: FormDataEntryValue | null | undefined): string | undefine
   const s = v == null ? '' : String(v).trim()
   return s === '' ? undefined : s
 }
+
+/** Messages on this item from the other side (supplier vs Koreman) that are not read yet. */
+export function unreadMessages(item: Item, me: { id: string; role: string } | null | undefined): number {
+  if (!me) return 0
+  const mine = (by: string) => (me.role === 'admin' ? by.startsWith('k') || by === me.id : by === me.id || by.startsWith('a'))
+  return (item.messages ?? []).filter((m) => !m.read && !mine(m.by)).length
+}
+
+const SHAPE_LABEL = { rectangle: 'Rectangle', round: 'Round', oval: 'Oval', custom: 'Custom shape' } as const
+export function shapeLabel(item: Pick<Item, 'shape' | 'shapeText'>): string | undefined {
+  return item.shapeText || (item.shape ? SHAPE_LABEL[item.shape] : undefined)
+}

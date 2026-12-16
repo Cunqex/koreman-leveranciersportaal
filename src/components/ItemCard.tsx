@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import type { Item, Order } from '../types'
 import { useData } from '../data/store'
-import { KIND_LABEL, STATUS_LABEL, fmtDate, isLate, sizeLabel } from '../lib/format'
+import { KIND_LABEL, STATUS_LABEL, fmtDate, isLate, shapeLabel, sizeLabel, unreadMessages } from '../lib/format'
 import { ItemStatusBadge } from './ui'
 
 export function ItemGrid({ items, selected, onToggle }: { items: Item[]; selected?: Set<string>; onToggle?: (id: string) => void }) {
@@ -40,13 +40,14 @@ export function ItemCard({ item, selected, onToggle }: { item: Item; selected?: 
           />
         )}
         {pics.length > 1 && <span className="tile-count">{pics.length} photos</span>}
+        {unreadMessages(item, me) > 0 && <span className="tile-msg">💬 New message</span>}
       </div>
       <div className="tile-body">
         <div className="tile-sub">
           {order?.number} #{item.lineNo}
         </div>
         <div className="tile-title" title={item.design}>{item.design || 'Unnamed item'}</div>
-        <div className="tile-line">{[sizeLabel(item), item.quantity > 1 ? `${item.quantity} pcs` : null].filter(Boolean).join(' · ')}</div>
+        <div className="tile-line">{[sizeLabel(item), item.shape !== 'rectangle' && item.shape !== 'round' ? shapeLabel(item) : null, item.quantity > 1 ? `${item.quantity} pcs` : null].filter(Boolean).join(' · ')}</div>
         <div className="tile-line" title={item.color}>{item.color ? `Colour: ${item.color}` : '\u00a0'}</div>
         <div className="tile-line muted" title={make}>{make || '\u00a0'}</div>
         <div className="tile-line muted">{item.customerReference ? `Ref: ${item.customerReference}` : '\u00a0'}</div>

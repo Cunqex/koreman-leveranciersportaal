@@ -71,6 +71,8 @@ export interface Item {
   composition?: string
   color?: string
   shape?: 'rectangle' | 'round' | 'oval' | 'custom'
+  /** Shape as written on the purchase order, e.g. "Kidney Right" */
+  shapeText?: string
   widthCm?: number
   lengthCm?: number
   quantity: number
@@ -93,6 +95,8 @@ export interface Item {
   netWeightKg?: number
   grossWeightKg?: number
   photos?: Photo[]
+  /** Conversation between the supplier and Koreman about this item */
+  messages?: Message[]
   /** Items created by a supplier need Koreman's approval. Undefined = created by Koreman. */
   approval?: 'pending' | 'approved' | 'rejected'
   /** Line of a purchase order that is not placed yet (Koreman waits for the CAD). */
@@ -104,6 +108,15 @@ export interface Item {
 }
 
 export type CadState = 'requested' | 'pending' | 'approved' | 'rejected'
+
+export interface Message {
+  id: string
+  at: string
+  by: string
+  text: string
+  /** read by the other side */
+  read?: boolean
+}
 
 export interface Photo {
   id: string
