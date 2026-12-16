@@ -21,37 +21,40 @@ group items into shipments, generate packing lists, create invoices and see what
 Item status flow: **Awaiting confirmation → Confirmed → In production → Ready → Shipped → Delivered**
 (plus *On hold* and *Cancelled*). *Shipped* and *Delivered* follow automatically from the shipment.
 
-## Default accounts (local mode)
+## Linked to the Koreman stock system (voorraadsysteem)
 
-| Role | Username | Password |
-|---|---|---|
-| Admin | `koreman` | `Koreman2026!` |
-| Supplier | `rajeev` | `Rajeev2026!` |
+The portal uses the same Supabase database as the stock system
+([Nieuw-voorraadsysteem-koreman](https://github.com/Cunqex/Nieuw-voorraadsysteem-koreman)), set in `src/config.ts`.
 
-Change these under **My account** after the first login.
+| In the stock system | In the portal |
+|---|---|
+| Purchase order (inkooporder) that has been sent | Order of that supplier, visible right away |
+| Purchase order line | Rug / sample whose status the supplier keeps up to date |
+| Status, *bevestigd op*, *productie verwacht op*, *productie klaar op*, *verzonden op* | Filled in from what the supplier does in the portal (only moves forward) |
+| *Updates* on the purchase order | Every status change, note, photo and shipment update from the portal |
+| Receiving goods (ontvangen) | Item shows as *Delivered* |
+| Concept purchase order with source `leveranciersportaal` | Order the supplier entered (from mail/WhatsApp); after Koreman approves all lines it becomes *bevestigd* |
 
-## Local database (for now)
+Shipments, packing lists, supplier invoices and payments live in the `lp_*` tables of the same database.
+Purchase orders received more than 120 days ago are no longer shown.
 
-Data is stored in the browser (`localStorage`) through `src/data/store.ts`. This means:
+**Logins**
 
-- every browser has its own copy; a supplier's updates on their computer are **not** visible to Koreman yet;
-- use **Data & backup** to export/import a JSON backup;
-- the login is a convenience, not real security (anyone can read browser storage).
+- Suppliers: a portal username and password, created by Koreman under *Suppliers & accounts*.
+  Suppliers only ever see their own purchase orders (checked in the database functions `lp_login` / `lp_api`).
+- Koreman staff: their normal stock-system e-mail address and password.
 
-This is meant for testing the screens and flows. Real use by suppliers needs the Supabase step below.
+**Photos** go to the private `media` bucket (folder `leveranciersportaal/`) through the edge function
+`leveranciersportaal`. The design photo of a purchase order line is shown to the supplier as well.
 
-## Photos
+The database part (tables, functions, edge function) is in the stock-system repository:
+`supabase/migraties/2026-12-16_leveranciersportaal.sql` and `supabase/functions/leveranciersportaal/`.
 
-Suppliers (and Koreman) can add photos per rug/sample on the item page or while updating the status. In local mode photos are shrunk to ~1000 px JPEG and stored in the browser (a few MB limit); with Supabase they should go to Supabase Storage.
+## Local test version
 
-## Switching to Supabase
-
-1. Create a Supabase project and run `supabase/schema.sql` in the SQL editor.
-2. Create users in Supabase Auth and a matching row in `profiles` (role + supplier).
-3. Replace the bodies in `src/data/store.ts` with Supabase calls (`@supabase/supabase-js`):
-   `initStore` loads the rows visible to the logged-in user (RLS does the filtering),
-   each `api.*` write becomes an insert/update, and `login` uses `supabase.auth.signInWithPassword`.
-   The pages only use `useData()` and `api.*`, so they don't change.
+Open the portal with `?local` in the address (for example `http://localhost:5173/?local`) to use the old
+test version with demo data stored in the browser (`src/data/local.ts`). Default accounts there:
+admin `koreman` / `Koreman2026!`, supplier `rajeev` / `Rajeev2026!`.
 
 ## Development
 
@@ -61,7 +64,7 @@ npm run dev      # http://localhost:5173
 npm run build    # output in dist/
 ```
 
-Company details for packing lists and invoices are in `src/config.ts`.
+Company details for packing lists and invoices, and the Supabase project, are in `src/config.ts`.
 
 ## Hosting
 

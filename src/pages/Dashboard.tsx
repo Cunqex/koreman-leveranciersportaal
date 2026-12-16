@@ -213,7 +213,7 @@ function SupplierSummary() {
             </tr>
           </thead>
           <tbody>
-            {db.suppliers.map((s) => {
+            {db.suppliers.filter((s) => s.inPortal !== false).map((s) => {
               const its = db.items.filter((i) => i.supplierId === s.id)
               const bal = db.invoices.filter((i) => i.supplierId === s.id).reduce((t, i) => t + invoiceBalance(i), 0)
               const last = db.events.find((e) => e.supplierId === s.id)

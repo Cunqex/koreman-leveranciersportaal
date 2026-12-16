@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api, suggestOrderNumber, useData } from '../data/store'
+import { IS_REMOTE, api, suggestOrderNumber, useData } from '../data/store'
 import { Card, Empty, Field, PageHeader, useAction } from '../components/ui'
 import { ItemEditor, emptyDraft, type ItemDraft } from '../components/ItemEditor'
 import { today } from '../lib/format'
@@ -73,8 +73,11 @@ onClick={() => setKind('proposal')}
             </select>
           </Field>
           )}
-          <Field label={isSupplier ? (kind === 'proposal' ? 'Reference' : 'Koreman order / PO number') : 'Order number *'} hint={isSupplier ? 'Leave empty to number it automatically' : undefined}>
-            <input value={number} onChange={(e) => setNumber(e.target.value)} required={!isSupplier} />
+          <Field
+            label={isSupplier ? (kind === 'proposal' ? 'Reference' : 'Koreman order / PO number') : IS_REMOTE ? 'Your reference' : 'Order number *'}
+            hint={isSupplier || IS_REMOTE ? 'Leave empty to number it automatically' : undefined}
+          >
+            <input value={number} onChange={(e) => setNumber(e.target.value)} required={!isSupplier && !IS_REMOTE} />
           </Field>
           <Field label="Order date">
             <input type="date" value={orderDate} onChange={(e) => setOrderDate(e.target.value)} required />

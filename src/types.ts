@@ -26,6 +26,8 @@ export interface Supplier {
   country?: string
   currency: string
   paymentTermsDays: number
+  /** false = supplier from the stock system without orders or logins in the portal */
+  inPortal?: boolean
   createdAt: string
 }
 
@@ -37,6 +39,8 @@ export interface Order {
   requiredBy?: string
   notes?: string
   kind?: 'order' | 'proposal' // proposal = new design suggested by the supplier
+  /** Purchase order made in the Koreman stock system: details are changed there, not in the portal. */
+  managed?: boolean
   createdBy: string
   createdAt: string
 }
@@ -69,6 +73,10 @@ export interface Item {
   pricingUnit: PricingUnit
   unitPrice?: number
   customerReference?: string
+  /** Line text from the purchase order in the stock system */
+  description?: string
+  /** Line of a stock-system purchase order: design, size and price are changed there, not in the portal. */
+  managed?: boolean
   koremanNote?: string
   supplierNote?: string
   status: ItemStatus

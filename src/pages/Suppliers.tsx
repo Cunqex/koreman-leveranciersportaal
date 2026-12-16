@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { api, useData } from '../data/store'
+import { IS_REMOTE, api, useData } from '../data/store'
 import { Card, Field, Modal, PageHeader, useAction } from '../components/ui'
 import { fmtDate } from '../lib/format'
 import type { Supplier, User } from '../types'
@@ -17,6 +17,9 @@ export default function Suppliers() {
   const [newUser, setNewUser] = useState<{ supplierId?: string; role: User['role'] } | null>(null)
   const [resetFor, setResetFor] = useState<User | null>(null)
   const { run } = useAction()
+  const [all, setAll] = useState(false)
+  const shown = db.suppliers.filter((s) => all || s.inPortal !== false)
+  const hidden = db.suppliers.length - shown.length
 
   return (
     <>
@@ -29,7 +32,7 @@ export default function Suppliers() {
           </button>
         }
       />
-      {db.suppliers.map((s) => {
+      {shown.map((s) => {
         const users = db.users.filter((u) => u.supplierId === s.id)
         return (
           <Card
@@ -53,15 +56,25 @@ export default function Suppliers() {
           </Card>
         )
       })}
+      {(hidden > 0 || all) && (
+        <p className="pad">
+          <button className="btn small ghost" onClick={() => setAll(!all)}>
+            {all ? 'Show only suppliers with orders or logins' : `Show all suppliers from the stock system (${hidden} more)`}
+          </button>
+        </p>
+      )}
       <Card
         title="Koreman admins"
         actions={
-          <button className="btn small" onClick={() => setNewUser({ role: 'admin' })}>
-            + Admin account
-          </button>
+          !IS_REMOTE && (
+            <button className="btn small" onClick={() => setNewUser({ role: 'admin' })}>
+              + Admin account
+            </button>
+          )
         }
       >
-        <UserTable users={db.users.filter((u) => u.role === 'admin')} onReset={setResetFor} meId={me?.id} />
+        {IS_REMOTE && <p className="muted pad">Koreman staff log in with their stock-system e-mail address and password. Add or remove them in Supabase (Authentication → Users).</p>}
+        <UserTable users={db.users.filter((u) => u.role === 'admin')} onReset={setResetFor} meId={me?.id} readOnly={IS_REMOTE} />
       </Card>
 
       {editSupplier && <SupplierModal value={editSupplier} onClose={() => setEditSupplier(null)} />}
@@ -80,7 +93,7 @@ export default function Suppliers() {
   )
 }
 
-function UserTable({ users, onReset, meId }: { users: User[]; onReset: (u: User) => void; meId?: string }) {
+function UserTable({ users, onReset, meId, readOnly }: { users: User[]; onReset: (u: User) => void; meId?: string; readOnly?: boolean }) {
   const { run } = useAction()
   if (!users.length) return <p className="muted pad">No login yet.</p>
   return (
@@ -104,6 +117,7 @@ function UserTable({ users, onReset, meId }: { users: User[]; onReset: (u: User)
             <td>{fmtDate(u.createdAt)}</td>
             <td>{u.active ? <span className="badge sh-arrived">Active</span> : <span className="badge st-cancelled">Blocked</span>}</td>
             <td className="right nowrap">
+              {!readOnly && (<>
               <button className="btn small ghost" onClick={() => onReset(u)}>
                 Set password
               </button>
@@ -112,6 +126,7 @@ function UserTable({ users, onReset, meId }: { users: User[]; onReset: (u: User)
                   {u.active ? 'Block' : 'Unblock'}
                 </button>
               )}
+              </>)}
             </td>
           </tr>
         ))}

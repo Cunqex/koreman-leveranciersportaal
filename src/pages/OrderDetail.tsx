@@ -26,7 +26,7 @@ export default function OrderDetail() {
   const sel = [...selected]
   const pendingIds = items.filter((i) => i.approval === 'pending').map((i) => i.id)
   const openIds = items.filter((i) => i.status === 'new' && i.approval !== 'pending').map((i) => i.id)
-  const canEditOrder = admin || order.createdBy === me.id
+  const canEditOrder = !order.managed && (admin || order.createdBy === me.id)
   const title = order.kind === 'proposal' ? 'Design proposal' : 'Order'
 
   return (
@@ -70,6 +70,7 @@ export default function OrderDetail() {
           </>
         }
       />
+      {order.managed && admin && <div className="alert info">This purchase order comes from the stock system. Change its lines there; status updates from the supplier are written back to it.</div>}
       {order.notes && <div className="alert info">{order.notes}</div>}
 
       {!admin && pendingIds.length > 0 && <div className="alert warn">{pendingIds.length} item(s) are waiting for Koreman's approval. You can still edit them until they are approved.</div>}
@@ -165,7 +166,7 @@ export default function OrderDetail() {
             onUpdate={(i) => setDialog([i.id])}
           />
         )}
-        {!adding && (
+        {!adding && !order.managed && (
           <div className="pad">
             <button className="btn small" onClick={() => setAdding(emptyDraft())}>
               + Add rug / sample
