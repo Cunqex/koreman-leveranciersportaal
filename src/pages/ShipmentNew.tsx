@@ -91,6 +91,7 @@ export default function ShipmentNew() {
         <ShipmentFields value={data} onChange={setData} />
       </Card>
       <Card title="What is in this shipment?" actions={<span className="muted">{selected.size} selected</span>}>
+        {sorted.length > 0 && <p className="muted small pad">Click the rugs and samples that go in this shipment. Check the colour and size: the photo can be the same for different colours.</p>}
         {sorted.length === 0 ? (
           <Empty>No open items to ship. You can still create the shipment and add items later.</Empty>
         ) : (

@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import type { Item, Order } from '../types'
 import { useData } from '../data/store'
-import { KIND_LABEL, STATUS_LABEL, fmtDate, isLate, itemTitle, sizeLabel } from '../lib/format'
+import { KIND_LABEL, STATUS_LABEL, fmtDate, isLate, sizeLabel } from '../lib/format'
 import { ItemStatusBadge } from './ui'
 
 export function ItemGrid({ items, selected, onToggle }: { items: Item[]; selected?: Set<string>; onToggle?: (id: string) => void }) {
@@ -18,8 +18,9 @@ export function ItemCard({ item, selected, onToggle }: { item: Item; selected?: 
   const { me, db, supplierName } = useData()
   const nav = useNavigate()
   const order = db.orders.find((o) => o.id === item.orderId)
-  const photo = item.photos?.[item.photos.length - 1]
-  const specLine = item.managed ? [item.quality, item.composition, item.color].filter(Boolean).join(' · ') : ''
+  const pics = (item.photos ?? []).filter((p) => p.kind !== 'cad')
+  const photo = pics[pics.length - 1]
+  const make = [item.quality, item.composition].filter(Boolean).join(' · ')
   const late = isLate(item)
   const done = ['ready', 'shipped', 'delivered'].includes(item.status)
   const overlay = [KIND_LABEL[item.kind], me?.role === 'admin' ? supplierName(item.supplierId) : null].filter(Boolean).join(' · ')
@@ -38,15 +39,17 @@ export function ItemCard({ item, selected, onToggle }: { item: Item; selected?: 
             aria-label="Select"
           />
         )}
-        {(item.photos?.length ?? 0) > 1 && <span className="tile-count">{item.photos!.length} photos</span>}
+        {pics.length > 1 && <span className="tile-count">{pics.length} photos</span>}
       </div>
       <div className="tile-body">
         <div className="tile-sub">
           {order?.number} #{item.lineNo}
         </div>
-        <div className="tile-title" title={itemTitle(item)}>{itemTitle(item) || 'Unnamed item'}</div>
+        <div className="tile-title" title={item.design}>{item.design || 'Unnamed item'}</div>
         <div className="tile-line">{[sizeLabel(item), item.quantity > 1 ? `${item.quantity} pcs` : null].filter(Boolean).join(' · ')}</div>
-        <div className="tile-line muted" title={specLine || undefined}>{item.customerReference ? `Ref: ${item.customerReference}` : specLine || ' '}</div>
+        <div className="tile-line" title={item.color}>{item.color ? `Colour: ${item.color}` : '\u00a0'}</div>
+        <div className="tile-line muted" title={make}>{make || '\u00a0'}</div>
+        <div className="tile-line muted">{item.customerReference ? `Ref: ${item.customerReference}` : '\u00a0'}</div>
       </div>
       <div className="tile-foot">
         <span className={`tile-date ${late ? 'late' : ''}`} title={done ? 'Ready' : late ? 'Was due' : 'Expected ready'}>
@@ -62,7 +65,9 @@ export function OrderCard({ order }: { order: Order }) {
   const { me, db, supplierName } = useData()
   const nav = useNavigate()
   const items = db.items.filter((i) => i.orderId === order.id)
-  const photo = items.flatMap((i) => i.photos ?? []).at(-1)
+  // one photo per item, so an order with several rugs shows them side by side
+  const shots = items.map((i) => (i.photos ?? []).filter((p) => p.kind !== 'cad').at(-1)?.url).filter((u): u is string => !!u)
+  const shown = shots.slice(0, 4)
   const counts = new Map<string, number>()
   items.forEach((i) => counts.set(i.status, (counts.get(i.status) ?? 0) + 1))
   const late = items.some(isLate)
@@ -72,7 +77,18 @@ export function OrderCard({ order }: { order: Order }) {
   return (
     <div className="tile" onClick={() => nav(`/orders/${order.id}`)} role="link" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && nav(`/orders/${order.id}`)}>
       <div className="tile-media">
-        {photo ? <img src={photo.url} alt="" loading="lazy" /> : <span className="tile-noimg">No photo yet</span>}
+        {shown.length === 0 ? (
+          <span className="tile-noimg">No photo yet</span>
+        ) : (
+          <div className={`mosaic mosaic-${shown.length}`}>
+            {shown.map((u, i) => (
+              <span key={i} className="mosaic-cell">
+                <img src={u} alt="" loading="lazy" />
+                {i === 3 && shots.length > 4 && <span className="mosaic-more">+{shots.length - 4}</span>}
+              </span>
+            ))}
+          </div>
+        )}
         <span className="tile-overlay">{overlay}</span>
       </div>
       <div className="tile-body">

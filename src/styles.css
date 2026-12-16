@@ -311,3 +311,28 @@ a.stat:hover { text-decoration: none; box-shadow: var(--shadow-pop); }
 .cad-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .dl dd.spec { white-space: normal; line-height: 1.45; }
 @media (max-width: 560px) { .cad-row { flex-direction: column; } .cad-thumb { width: 100%; } }
+
+/* item rows with photo and specs */
+.item-cell { display: flex; gap: 12px; align-items: flex-start; }
+.item-cell-text { min-width: 0; }
+.item-cell .cell.wide { flex: 1; }
+.thumb { flex: none; border-radius: 8px; overflow: hidden; background: var(--navy-50); border: 1px solid var(--line); display: grid; place-items: center; }
+.thumb-m { width: 72px; height: 54px; }
+.thumb-s { width: 44px; height: 34px; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb-none { font-size: 9px; color: var(--navy-300); text-align: center; line-height: 1.1; }
+.item-link { font-weight: 600; }
+.item-spec { font-size: 12.5px; color: var(--navy-700); margin-top: 2px; line-height: 1.45; }
+.spec-k { color: var(--muted); font-size: 11.5px; margin-right: 4px; }
+.picker { max-height: 460px; }
+tr.click.selected td { background: #F2F6FF; }
+/* order card: photos of several items */
+.mosaic { position: absolute; inset: 0; display: grid; gap: 2px; background: #fff; }
+.mosaic-1 { grid-template-columns: 1fr; }
+.mosaic-2 { grid-template-columns: 1fr 1fr; }
+.mosaic-3 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.mosaic-3 .mosaic-cell:first-child { grid-row: span 2; }
+.mosaic-4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.mosaic-cell { position: relative; overflow: hidden; min-height: 0; min-width: 0; }
+.mosaic-more { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(20 24 48 / .55); color: #fff; font-weight: 600; font-size: 15px; }
+.table td:has(.item-cell) { min-width: 300px; }

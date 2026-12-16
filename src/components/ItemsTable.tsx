@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import type { Item } from '../types'
 import { useData } from '../data/store'
-import { KIND_LABEL, fmtDate, isLate, itemTitle, sizeLabel } from '../lib/format'
+import { KIND_LABEL, fmtDate, isLate, sizeLabel } from '../lib/format'
 import { ItemStatusBadge } from './ui'
 
 export function ItemsTable({
@@ -12,6 +12,7 @@ export function ItemsTable({
   onUpdate,
   hideOrder,
   extra,
+  onRowClick,
 }: {
   items: Item[]
   selected?: Set<string>
@@ -20,12 +21,16 @@ export function ItemsTable({
   onUpdate?: (item: Item) => void
   hideOrder?: boolean
   extra?: (item: Item) => React.ReactNode
+  /** What a click on the row does. Default: open the item, or tick the box when rows can be selected. */
+  onRowClick?: (item: Item) => void
 }) {
   const { me, db, supplierName } = useData()
   const nav = useNavigate()
-  const rowGo = (e: React.MouseEvent, to: string) => {
+  const rowGo = (e: React.MouseEvent, it: Item) => {
     if ((e.target as HTMLElement).closest('a,button,input,label,select')) return
-    nav(to)
+    if (onRowClick) onRowClick(it)
+    else if (selected && onToggle) onToggle(it.id)
+    else nav(`/items/${it.id}`)
   }
   const admin = me?.role === 'admin'
   const orderNo = (id: string) => db.orders.find((o) => o.id === id)?.number ?? '—'
@@ -47,7 +52,6 @@ export function ItemsTable({
             <th>Size</th>
             <th className="num">Qty</th>
             {admin && <th>Supplier</th>}
-            <th>Customer ref.</th>
             <th>Status</th>
             <th>Expected ready</th>
             <th>Shipment</th>
@@ -59,7 +63,7 @@ export function ItemsTable({
             const sh = shipmentRef(it.shipmentId)
             const late = isLate(it)
             return (
-              <tr key={it.id} className={`click ${selected?.has(it.id) ? 'selected' : ''}`} onClick={(e) => rowGo(e, `/items/${it.id}`)}>
+              <tr key={it.id} className={`click ${selected?.has(it.id) ? 'selected' : ''}`} onClick={(e) => rowGo(e, it)}>
                 {selected && (
                   <td className="check">
                     <input type="checkbox" checked={selected.has(it.id)} onChange={() => onToggle?.(it.id)} aria-label="Select" />
@@ -72,16 +76,21 @@ export function ItemsTable({
                   </td>
                 )}
                 <td>
-                  <Link to={`/items/${it.id}`} className="item-link">
-                    {itemTitle(it) || 'Unnamed item'}
-                  </Link>
-                  {it.kind !== 'rug' && <span className="tag">{KIND_LABEL[it.kind]}</span>}
-                  {it.supplierNote && <div className="note">💬 {it.supplierNote}</div>}
+                  <div className="item-cell">
+                    <ItemThumb item={it} />
+                    <div className="item-cell-text">
+                      <Link to={`/items/${it.id}`} className="item-link">
+                        {it.design || 'Unnamed item'}
+                      </Link>
+                      {it.kind !== 'rug' && <span className="tag">{KIND_LABEL[it.kind]}</span>}
+                      <ItemSpec item={it} />
+                      {it.supplierNote && <div className="note">💬 {it.supplierNote}</div>}
+                    </div>
+                  </div>
                 </td>
                 <td className="nowrap">{sizeLabel(it)}</td>
                 <td className="num">{it.quantity}</td>
                 {admin && <td className="nowrap">{supplierName(it.supplierId)}</td>}
-                <td>{it.customerReference ?? <span className="muted">—</span>}</td>
                 <td>
                   <ItemStatusBadge item={it} />
                 </td>
@@ -111,6 +120,42 @@ export function ItemsTable({
           })}
         </tbody>
       </table>
+    </div>
+  )
+}
+
+/** Small photo of an item (latest photo; the design photo of the purchase order when there is nothing else). */
+export function ItemThumb({ item, size = 'm' }: { item: Item; size?: 's' | 'm' }) {
+  const photos = (item.photos ?? []).filter((p) => p.kind !== 'cad')
+  const photo = photos[photos.length - 1]
+  return <span className={`thumb thumb-${size}`}>{photo ? <img src={photo.url} alt="" loading="lazy" /> : <span className="thumb-none">No photo</span>}</span>
+}
+
+/** Colour, way of making and material of an item: the things that tell two rugs of the same design apart. */
+export function ItemSpec({ item, withSize }: { item: Item; withSize?: boolean }) {
+  const make = [item.quality, item.composition].filter(Boolean).join(' · ')
+  return (
+    <div className="item-spec">
+      {withSize && (
+        <div>
+          <span className="spec-k">Size</span> {sizeLabel(item)}
+        </div>
+      )}
+      {item.color && (
+        <div>
+          <span className="spec-k">Colour</span> {item.color}
+        </div>
+      )}
+      {make && (
+        <div>
+          <span className="spec-k">Make</span> {make}
+        </div>
+      )}
+      {item.customerReference && (
+        <div>
+          <span className="spec-k">Ref.</span> {item.customerReference}
+        </div>
+      )}
     </div>
   )
 }
