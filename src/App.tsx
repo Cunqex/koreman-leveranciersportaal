@@ -1,6 +1,6 @@
 import { HashRouter, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { api, useData } from './data/store'
+import { IS_REMOTE, api, useData } from './data/store'
 import { LangSwitch, Toasts } from './components/ui'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
@@ -55,7 +55,7 @@ export default function App() {
                   <Route path="/invoices/:id/edit" element={<InvoiceEdit />} />
                   <Route path="/account" element={<Account />} />
                   {me.role === 'admin' && <Route path="/suppliers" element={<Suppliers />} />}
-                  {me.role === 'admin' && <Route path="/data" element={<DataPage />} />}
+                  {me.role === 'admin' && !IS_REMOTE && <Route path="/data" element={<DataPage />} />}
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
               </Shell>
@@ -90,7 +90,7 @@ function Shell({ children }: { children: ReactNode }) {
     ['/orders', 'Orders'],
     ['/shipments', 'Shipments'],
     ['/invoices', admin ? 'Invoices & payments' : 'Invoices & payments'],
-    ...(admin ? ([['/suppliers', 'Suppliers & accounts'], ['/data', 'Data & backup']] as [string, string][]) : []),
+    ...(admin ? ([['/suppliers', 'Suppliers & accounts'], ...(IS_REMOTE ? [] : [['/data', 'Data & backup']])] as [string, string][]) : []),
     ['/account', 'My account'],
   ]
   function search(e: FormEvent) {

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { api, useData } from '../data/store'
+import { IS_REMOTE, api, useData } from '../data/store'
 import { Card, Field, PageHeader, useAction } from '../components/ui'
 
 export default function Account() {
@@ -25,6 +25,11 @@ export default function Account() {
   return (
     <>
       <PageHeader title="My account" subtitle={`${me.name} · ${me.role === 'admin' ? 'Koreman admin' : supplierName(me.supplierId)}`} />
+      {IS_REMOTE && me.role === 'admin' ? (
+        <Card title="Change password">
+          <p className="pad muted">You log in with your stock-system account. Change your password there (or in Supabase).</p>
+        </Card>
+      ) : (
       <Card title="Change password">
         <form onSubmit={submit} className="grid2 narrow">
           <Field label="Current password" wide>
@@ -41,6 +46,7 @@ export default function Account() {
           </div>
         </form>
       </Card>
+      )}
     </>
   )
 }

@@ -26,7 +26,7 @@ export default function ItemDetail() {
   const invoiceLines = db.invoices.flatMap((inv) => inv.lines.filter((l) => l.itemId === item.id).map(() => inv))
   const pending = item.approval === 'pending'
   const canUpdate = item.status !== 'cancelled' && (admin || (!['shipped', 'delivered'].includes(item.status) && !pending))
-  const canEditDetails = admin || pending
+  const canEditDetails = !item.managed && (admin || pending)
 
   const steps: [string, string | undefined, boolean][] = [
     ['Ordered', order?.orderDate, true],
@@ -89,6 +89,11 @@ export default function ItemDetail() {
           {admin
             ? `Added by ${userName(item.createdBy)}. Check the details and photos, then approve or reject.`
             : 'Waiting for Koreman to approve this item. You can still change the details and add photos.'}
+        </div>
+      )}
+      {item.managed && item.description && item.description !== item.design && (
+        <div className="alert info">
+          <strong>Purchase order line:</strong> {item.description}
         </div>
       )}
       {item.approval === 'rejected' && <div className="alert error">Rejected by Koreman{item.koremanNote ? `: ${item.koremanNote}` : '.'}</div>}

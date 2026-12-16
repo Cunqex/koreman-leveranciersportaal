@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { api } from '../data/store'
+import { IS_REMOTE, api } from '../data/store'
 import { LangSwitch } from '../components/ui'
 
 export default function Login() {
@@ -35,7 +35,7 @@ export default function Login() {
         <LangSwitch />
         <p className="muted">Log in to update order status, shipments and invoices.</p>
         <label className="field">
-          <span>Username</span>
+          <span>{IS_REMOTE ? 'Username (Koreman: e-mail address)' : 'Username'}</span>
           <input autoFocus value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required />
         </label>
         <label className="field">
@@ -46,9 +46,11 @@ export default function Login() {
         <button className="btn primary block" disabled={busy}>
           {busy ? 'Logging in…' : 'Log in'}
         </button>
-        <p className="muted small">
-          Local test version: data is stored in this browser until the Supabase database is connected.
-        </p>
+        {!IS_REMOTE && (
+          <p className="muted small">
+            Local test version: data is stored in this browser only.
+          </p>
+        )}
       </form>
     </div>
   )
