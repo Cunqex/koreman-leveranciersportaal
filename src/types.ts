@@ -67,6 +67,8 @@ export interface Item {
   kind: ItemKind
   design: string
   quality?: string
+  /** Material, e.g. "Tencel" or "100% Wool" */
+  composition?: string
   color?: string
   shape?: 'rectangle' | 'round' | 'oval' | 'custom'
   widthCm?: number
