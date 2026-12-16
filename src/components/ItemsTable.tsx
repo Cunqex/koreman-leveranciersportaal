@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import type { Item } from '../types'
 import { useData } from '../data/store'
-import { KIND_LABEL, fmtDate, isLate, sizeLabel } from '../lib/format'
+import { KIND_LABEL, fmtDate, isLate, shapeLabel, sizeLabel, unreadMessages } from '../lib/format'
 import { ItemStatusBadge } from './ui'
 
 export function ItemsTable({
@@ -83,6 +83,7 @@ export function ItemsTable({
                         {it.design || 'Unnamed item'}
                       </Link>
                       {it.kind !== 'rug' && <span className="tag">{KIND_LABEL[it.kind]}</span>}
+                      {unreadMessages(it, me) > 0 && <span className="tag tag-msg">💬 New message</span>}
                       <ItemSpec item={it} />
                       {it.supplierNote && <div className="note">💬 {it.supplierNote}</div>}
                     </div>
@@ -139,6 +140,11 @@ export function ItemSpec({ item, withSize }: { item: Item; withSize?: boolean })
       {withSize && (
         <div>
           <span className="spec-k">Size</span> {sizeLabel(item)}
+        </div>
+      )}
+      {shapeLabel(item) && item.shape !== 'rectangle' && (
+        <div>
+          <span className="spec-k">Shape</span> {shapeLabel(item)}
         </div>
       )}
       {item.color && (

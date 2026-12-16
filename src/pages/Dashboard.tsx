@@ -5,7 +5,7 @@ import { CadBadge, Card, Empty, PageHeader, Stat, useAction } from '../component
 import { api } from '../data/store'
 import { ItemsTable } from '../components/ItemsTable'
 import { StatusDialog } from '../components/StatusDialog'
-import { METHOD_LABEL, OPEN_STATUSES, STATUS_LABEL, fmtDate, fmtDateTime, invoiceBalance, isLate, money } from '../lib/format'
+import { METHOD_LABEL, OPEN_STATUSES, unreadMessages, STATUS_LABEL, fmtDate, fmtDateTime, invoiceBalance, isLate, money } from '../lib/format'
 import type { Item, ItemStatus } from '../types'
 
 export default function Dashboard() {
@@ -18,6 +18,7 @@ export default function Dashboard() {
   const count = (f: (i: Item) => boolean) => items.filter(f).length
 
   const pendingApproval = items.filter((i) => i.approval === 'pending')
+  const withUnread = items.filter((i) => unreadMessages(i, me) > 0)
   const cadTodo = items.filter((i) => i.status !== 'cancelled' && (admin ? i.cad === 'pending' : i.cad === 'requested' || i.cad === 'rejected'))
   const awaiting = items.filter((i) => i.status === 'new' && i.approval !== 'pending' && !i.preOrder)
   const late = items.filter(isLate)
@@ -104,6 +105,31 @@ export default function Dashboard() {
                 ) : (
                   <span className="badge st-new">Awaiting approval</span>
                 )}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {withUnread.length > 0 && (
+        <Card title={`New messages (${withUnread.length})`}>
+          <ul className="compact-list">
+            {withUnread.map((i) => (
+              <li key={i.id}>
+                <span>
+                  <Link to={`/items/${i.id}`}>{[i.design, i.color].filter(Boolean).join(' · ')}</Link>
+                  <span className="muted small">
+                    {' · '}
+                    {db.orders.find((o) => o.id === i.orderId)?.number}
+                    {admin && ' · ' + supplierName(i.supplierId)}
+                    {' · “'}
+                    {(i.messages?.at(-1)?.text ?? '').slice(0, 80)}
+                    {'”'}
+                  </span>
+                </span>
+                <Link className="btn small" to={`/items/${i.id}`}>
+                  Read and reply
+                </Link>
               </li>
             ))}
           </ul>

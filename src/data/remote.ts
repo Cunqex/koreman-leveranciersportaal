@@ -317,6 +317,14 @@ export const api = {
     await call('removePhoto', { itemId, photoId })
   },
 
+  async sendMessage(itemId: string, text: string) {
+    await call('sendMessage', { itemId, text }, 'lp_bericht')
+  },
+
+  async readMessages(itemId: string) {
+    await call('readMessages', { itemId }, 'lp_bericht')
+  },
+
   async addCad(itemId: string, urls: string[], caption?: string) {
     const paden: string[] = []
     for (const u of urls) paden.push(await uploadPhoto(itemId, u))

@@ -482,6 +482,23 @@ export const api = {
     persist()
   },
 
+  async sendMessage(itemId: string, text: string) {
+    const it = must().items.find((x) => x.id === itemId)
+    if (!it) throw new Error('Item not found')
+    const u = requireSupplierAccess(it.supplierId)
+    if (!text.trim()) throw new Error('Type a message first')
+    it.messages = [...(it.messages ?? []).map((m) => (m.by === u.id ? m : { ...m, read: true })), { id: randomId('m_'), at: new Date().toISOString(), by: u.id, text: text.trim() }]
+    persist()
+  },
+
+  async readMessages(itemId: string) {
+    const it = must().items.find((x) => x.id === itemId)
+    if (!it) return
+    const u = requireSupplierAccess(it.supplierId)
+    it.messages = (it.messages ?? []).map((m) => (m.by === u.id ? m : { ...m, read: true }))
+    persist()
+  },
+
   async addCad(itemId: string, urls: string[], caption?: string) {
     const it = must().items.find((x) => x.id === itemId)
     if (!it) throw new Error('Item not found')
