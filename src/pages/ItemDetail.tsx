@@ -185,6 +185,8 @@ export default function ItemDetail() {
               <dd>{item.design}</dd>
               <dt>Quality</dt>
               <dd>{item.quality ?? '—'}</dd>
+              <dt>Composition</dt>
+              <dd>{item.composition ?? '—'}</dd>
               <dt>Colour</dt>
               <dd>{item.color ?? '—'}</dd>
               <dt>Size</dt>

@@ -78,6 +78,7 @@ const HI: Record<string, string> = {
   'Too many wrong passwords. Try again in 15 minutes.': 'बहुत बार गलत पासवर्ड। 15 मिनट बाद फिर कोशिश करें।',
   'Purchase order line:': 'परचेज़ ऑर्डर लाइन:',
   'Specification': 'विवरण',
+  'Composition': 'सामग्री (कंपोज़िशन)',
   'CAD / design drawing': 'CAD / डिज़ाइन ड्रॉइंग',
   '+ Upload CAD': '+ CAD अपलोड करें',
   'Upload CAD': 'CAD अपलोड करें',

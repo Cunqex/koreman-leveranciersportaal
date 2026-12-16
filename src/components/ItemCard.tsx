@@ -19,7 +19,7 @@ export function ItemCard({ item, selected, onToggle }: { item: Item; selected?: 
   const nav = useNavigate()
   const order = db.orders.find((o) => o.id === item.orderId)
   const photo = item.photos?.[item.photos.length - 1]
-  const specLine = item.managed ? [item.quality, item.color].filter(Boolean).join(' · ') : ''
+  const specLine = item.managed ? [item.quality, item.composition, item.color].filter(Boolean).join(' · ') : ''
   const late = isLate(item)
   const done = ['ready', 'shipped', 'delivered'].includes(item.status)
   const overlay = [KIND_LABEL[item.kind], me?.role === 'admin' ? supplierName(item.supplierId) : null].filter(Boolean).join(' · ')
