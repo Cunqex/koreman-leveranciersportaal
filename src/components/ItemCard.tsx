@@ -43,13 +43,13 @@ export function ItemCard({ item, selected, onToggle }: { item: Item; selected?: 
         <div className="tile-sub">
           {order?.number} #{item.lineNo}
         </div>
-        <div className="tile-title">{itemTitle(item) || 'Unnamed item'}</div>
+        <div className="tile-title" title={itemTitle(item)}>{itemTitle(item) || 'Unnamed item'}</div>
         <div className="tile-line">{[sizeLabel(item), item.quantity > 1 ? `${item.quantity} pcs` : null].filter(Boolean).join(' · ')}</div>
         <div className="tile-line muted">{item.customerReference ? `Ref: ${item.customerReference}` : ' '}</div>
       </div>
       <div className="tile-foot">
-        <span className={`tile-date ${late ? 'late' : ''}`}>
-          {done ? `Ready ${fmtDate(item.readyDate)}` : item.expectedReadyDate ? `${late ? 'Was due' : 'Ready by'} ${fmtDate(item.expectedReadyDate)}` : 'No date yet'}
+        <span className={`tile-date ${late ? 'late' : ''}`} title={done ? 'Ready' : late ? 'Was due' : 'Expected ready'}>
+          {done ? `✓ ${fmtDate(item.readyDate)}` : item.expectedReadyDate ? fmtDate(item.expectedReadyDate) : ''}
         </span>
         <ItemStatusBadge item={item} />
       </div>
@@ -76,7 +76,7 @@ export function OrderCard({ order }: { order: Order }) {
       </div>
       <div className="tile-body">
         <div className="tile-sub">Ordered {fmtDate(order.orderDate)}</div>
-        <div className="tile-title">{order.number}</div>
+        <div className="tile-title" title={order.number}>{order.number}</div>
         <div className="tile-line">{designs.slice(0, 3).join(', ') + (designs.length > 3 ? ` +${designs.length - 3}` : '') || '—'}</div>
         <div className="tile-line muted">{order.requiredBy ? `Required by ${fmtDate(order.requiredBy)}` : ' '}</div>
       </div>
