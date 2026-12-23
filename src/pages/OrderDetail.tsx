@@ -26,6 +26,7 @@ export default function OrderDetail() {
   const sel = [...selected]
   const pendingIds = items.filter((i) => i.approval === 'pending').map((i) => i.id)
   const openIds = items.filter((i) => i.status === 'new' && i.approval !== 'pending').map((i) => i.id)
+  const cadAsked = items.filter((i) => i.preOrder && i.cad === 'requested' && i.status !== 'cancelled').map((i) => i.id)
   const canEditOrder = !order.managed && (admin || order.createdBy === me.id)
   const title = order.kind === 'proposal' ? 'Design proposal' : 'Order'
 
@@ -74,8 +75,18 @@ export default function OrderDetail() {
       {order.draft && (
         <div className="alert warn">
           {admin
-            ? 'Concept purchase order, forwarded to the portal: the supplier can upload CADs for you to approve. Place the order in the stock system when everything is approved.'
-            : 'This order is not placed yet. Koreman first needs the CAD of every item. Open an item to upload its CAD.'}
+            ? 'Concept purchase order, forwarded to the portal. CADs are optional: the supplier can upload them for you to approve, you can upload your own, or mark items as "No CAD needed". You can place the order in the stock system at any time.'
+            : cadAsked.length
+              ? 'This order is not placed yet. Koreman first needs the CAD of the items marked "CAD requested". Open an item to upload its CAD.'
+              : 'This order is not placed yet. Please wait for the official purchase order before you start production.'}
+          {admin && cadAsked.length > 0 && (
+            <>
+              {' '}
+              <button className="btn small" disabled={busy} onClick={() => run(() => api.setCadNeeded(cadAsked, false), 'No CAD needed')}>
+                No CAD needed for {cadAsked.length === items.length ? 'this order' : `${cadAsked.length} item(s) without CAD`}
+              </button>
+            </>
+          )}
         </div>
       )}
       {order.notes && <div className="alert info">{order.notes}</div>}

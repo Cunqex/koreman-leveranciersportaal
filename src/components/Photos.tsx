@@ -134,7 +134,11 @@ export function CadList({ item }: { item: Item }) {
   if (!cads.length)
     return (
       <Empty>
-        {admin ? 'No CAD uploaded yet.' : 'No CAD yet. Upload the CAD (as a picture: JPG or PNG) so Koreman can approve it.'}
+        {item.cad === 'notNeeded'
+          ? 'No CAD needed for this item.'
+          : admin
+            ? 'No CAD uploaded yet.'
+            : 'No CAD yet. Upload the CAD (as a picture: JPG or PNG) so Koreman can approve it.'}
       </Empty>
     )
   return (

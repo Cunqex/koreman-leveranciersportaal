@@ -512,6 +512,16 @@ export const api = {
     persist()
   },
 
+  async setCadNeeded(itemIds: string[], needed: boolean) {
+    for (const id of itemIds) {
+      const it = must().items.find((x) => x.id === id)
+      if (!it) throw new Error('Item not found')
+      if (requireSupplierAccess(it.supplierId).role !== 'admin') throw new Error('Only Koreman can do this')
+      if (!it.photos?.some((p) => p.kind === 'cad')) it.cad = needed ? 'requested' : 'notNeeded'
+    }
+    persist()
+  },
+
   async reviewCad(itemId: string, photoId: string, approve: boolean, note?: string) {
     const it = must().items.find((x) => x.id === itemId)
     const ph = it?.photos?.find((p) => p.id === photoId && p.kind === 'cad')
