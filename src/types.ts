@@ -107,7 +107,7 @@ export interface Item {
   updatedAt: string
 }
 
-export type CadState = 'requested' | 'pending' | 'approved' | 'rejected'
+export type CadState = 'requested' | 'pending' | 'approved' | 'rejected' | 'notNeeded'
 
 export interface Message {
   id: string

@@ -39,15 +39,16 @@ export function ItemStatusBadge({ item }: { item: Item }) {
   return <StatusBadge status={item.status} />
 }
 
-const CAD_LABEL = { requested: 'CAD requested', pending: 'CAD awaiting approval', approved: 'CAD approved', rejected: 'New CAD needed' } as const
+const CAD_LABEL = { requested: 'CAD requested', pending: 'CAD awaiting approval', approved: 'CAD approved', rejected: 'New CAD needed', notNeeded: 'No CAD needed' } as const
 const CAD_HINT = {
   requested: 'Koreman asks for a CAD (design drawing) before the order is placed',
   pending: 'The CAD is uploaded, Koreman still has to approve it',
   approved: 'Koreman approved the CAD',
   rejected: 'Koreman rejected the CAD, please upload a new one',
+  notNeeded: 'Koreman does not need a CAD for this item',
 } as const
 export function CadBadge({ state }: { state: keyof typeof CAD_LABEL }) {
-  const cls = state === 'approved' ? 'st-ready' : state === 'rejected' ? 'st-cancelled' : 'st-new'
+  const cls = state === 'approved' || state === 'notNeeded' ? 'st-ready' : state === 'rejected' ? 'st-cancelled' : 'st-new'
   return (
     <span className={`badge ${cls}`} style={{ textDecoration: 'none' }} title={CAD_HINT[state]}>
       {CAD_LABEL[state]}

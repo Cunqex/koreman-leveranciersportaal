@@ -331,6 +331,10 @@ export const api = {
     await call('addCad', { itemId, paden, caption }, 'lp_cad')
   },
 
+  async setCadNeeded(itemIds: string[], needed: boolean) {
+    await call('setCadNeeded', { itemIds, needed }, 'lp_cad_nodig')
+  },
+
   async reviewCad(itemId: string, photoId: string, approve: boolean, note?: string) {
     await call('reviewCad', { itemId, photoId, approve, note }, 'lp_cad')
   },

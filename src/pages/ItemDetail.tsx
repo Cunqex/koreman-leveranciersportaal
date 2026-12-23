@@ -99,10 +99,12 @@ export default function ItemDetail() {
       {item.preOrder && (
         <div className="alert warn">
           {admin
-            ? 'This purchase order is not placed yet (concept in the stock system). The supplier can upload the CAD here; approve or reject it below. Place the order in the stock system when the CAD is approved.'
+            ? 'This purchase order is not placed yet (concept in the stock system). A CAD is optional: wait for the CAD of the supplier, upload your own, or choose "No CAD needed" below. You can place the order in the stock system at any time.'
             : item.cad === 'approved'
               ? 'Koreman approved the CAD. Please wait for the official purchase order before you start production.'
-              : 'This order is not placed yet. Koreman first needs the CAD (design drawing). Please upload it below; Koreman will approve it or ask for changes.'}
+              : item.cad === 'notNeeded'
+                ? 'Koreman does not need a CAD for this item. Please wait for the official purchase order before you start production.'
+                : 'This order is not placed yet. Koreman first needs the CAD (design drawing). Please upload it below; Koreman will approve it or ask for changes.'}
         </div>
       )}
       {item.approval === 'rejected' && <div className="alert error">Rejected by Koreman{item.koremanNote ? `: ${item.koremanNote}` : '.'}</div>}
@@ -133,7 +135,24 @@ export default function ItemDetail() {
       </Card>
 
       {(item.preOrder || cads.length > 0 || item.managed) && (
-        <Card title={`CAD / design drawing${cads.length ? ` (${cads.length})` : ''}`} actions={item.status !== 'cancelled' && <CadUpload item={item} />}>
+        <Card title={`CAD / design drawing${cads.length ? ` (${cads.length})` : ''}`} 
+          actions={
+            item.status !== 'cancelled' && (
+              <>
+                {admin && item.preOrder && cads.length === 0 && (
+                  <button
+                    className="btn small"
+                    disabled={busy}
+                    onClick={() => run(() => api.setCadNeeded([item.id], item.cad === 'notNeeded'), item.cad === 'notNeeded' ? 'CAD requested' : 'No CAD needed')}
+                  >
+                    {item.cad === 'notNeeded' ? 'Ask for a CAD after all' : 'No CAD needed'}
+                  </button>
+                )}
+                <CadUpload item={item} label={admin ? '+ Upload own CAD' : undefined} />
+              </>
+            )
+          }
+        >
           <CadList item={item} />
         </Card>
       )}
